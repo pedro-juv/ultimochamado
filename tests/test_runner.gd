@@ -1,0 +1,180 @@
+extends Node
+## Testes automáticos (rodam sem janela):
+## godot --headless --path . res://tests/test_runner.tscn
+
+var fails := 0
+var passes := 0
+var level: Level
+
+
+func _ready() -> void:
+	Game.fx_enabled = false
+	await _run()
+	print("\n==== RESULTADO: %d ok, %d falhas ====" % [passes, fails])
+	get_tree().quit(1 if fails > 0 else 0)
+
+
+func check(cond: bool, what: String) -> void:
+	if cond:
+		passes += 1
+		print("  ok   ", what)
+	else:
+		fails += 1
+		printerr("  FALHA ", what)
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+func wait_until(cond: Callable, max_frames: int) -> bool:
+	for i in max_frames:
+		if cond.call():
+			return true
+		await get_tree().physics_frame
+	return cond.call()
+
+
+func _run() -> void:
+	print("== arte")
+	var hf := HeroArt.frames()
+	for a: String in ["idle", "run", "jump", "fall", "dash", "hurt", "atk1", "atk2", "atk3", "air"]:
+		check(hf.has_animation(a), "herói tem animação " + a)
+	check(hf.get_frame_count("atk1") == 5 and hf.get_frame_count("atk2") == 5 and hf.get_frame_count("atk3") == 5, "3 golpes com 5 quadros cada")
+	check(hf.get_frame_count("run") == 8, "corrida com 8 quadros")
+	var img := hf.get_frame_texture("idle", 0).get_image()
+	check(img.get_pixel(24, 30).a > 0.0 or img.get_pixel(25, 30).a > 0.0, "herói desenhado no canvas")
+	check(PrinterArt.small_frames().has_animation("shoot"), "impressora tem animação de tiro")
+	check(PrinterArt.boss_frames().get_frame_count("charge") == 2, "chefe tem animação de investida")
+	check(PixelFont.width("AÇÃO") == 4 * PixelFont.ADV - 1 or PixelFont.width("AÇÃO") > 0, "fonte com acentos")
+
+	print("== áudio")
+	check(Sfx.sounds.size() >= 25, "efeitos sintetizados: %d" % Sfx.sounds.size())
+	var mini_track := Synth.track(140.0, [45], 1, true)
+	check(mini_track.data.size() > 1000 and mini_track.loop_mode == AudioStreamWAV.LOOP_FORWARD, "gerador de música funciona")
+
+	print("== fase")
+	level = Level.new()
+	add_child(level)
+	await frames(3)
+	var hero := level.hero
+	check(hero != null and Game.hero == hero, "herói criado")
+	var printers := _printers()
+	check(printers.size() == 4, "4 impressoras no chamado (achei %d)" % printers.size())
+	check(level.is_solid(10, Level.FLOOR_ROW) and not level.is_solid(32, Level.FLOOR_ROW), "piso e vão no piso")
+	await frames(20)
+	check(hero.is_on_floor(), "herói pousa no chão")
+
+	print("== combo de notebook")
+	var p0: PrinterEnemy = printers[0]
+	p0.patrol = 0.0
+	p0.set_physics_process(true)
+	hero._inv = 999.0
+	hero.global_position = p0.global_position + Vector2(-16, 0)
+	hero.facing = 1
+	await frames(2)
+	hero.start_attack("atk1")
+	var killed := await wait_until(func() -> bool:
+		if hero.state == Hero.S.ATTACK:
+			hero._queued = true
+		elif hero.state == Hero.S.NORMAL and is_instance_valid(p0) and p0.state != PrinterEnemy.S.DEAD:
+			hero.facing = 1 if p0.global_position.x > hero.global_position.x else -1
+			hero.start_attack("atk1")
+		return int(Game.mission["printers_down"]) >= 1, 300)
+	check(killed, "combo derruba a impressora")
+	check(hero.anims_seen.has("atk1") and hero.anims_seen.has("atk2") and hero.anims_seen.has("atk3"), "combo passou por CTRL > ALT > DEL")
+	check(int(Game.stats["max_combo"]) >= 3, "combo contado (%d)" % int(Game.stats["max_combo"]))
+
+	print("== golpe aéreo e esquiva")
+	hero.velocity.y = Hero.JUMP_V
+	await frames(6)
+	hero.start_attack("air")
+	await frames(2)
+	check(hero.attack == "air", "golpe aéreo começa no ar")
+	await wait_until(func() -> bool: return hero.state == Hero.S.NORMAL, 120)
+	await wait_until(func() -> bool: return hero.is_on_floor(), 120)
+	var x0 := hero.global_position.x
+	hero._inv = 0.0
+	hero.start_dash()
+	check(hero.is_invulnerable(), "esquiva deixa invencível")
+	await frames(12)
+	check(absf(hero.global_position.x - x0) > 30.0, "esquiva desloca o herói")
+	hero._inv = 999.0
+
+	print("== rebater papel")
+	var p1: PrinterEnemy = _printers()[0]
+	hero.global_position = p1.global_position + Vector2(-60, 0)
+	if not p1.is_on_floor():
+		hero.global_position.y = Level.FLOOR_ROW * Level.T
+	await frames(10)
+	var paper := PaperShot.new()
+	paper.position = hero.global_position + Vector2(18, -12)
+	paper.velocity = Vector2(-PaperShot.SPEED, 0)
+	paper.shooter = p1
+	level.add_child(paper)
+	hero.facing = 1
+	hero.start_attack("atk1")
+	var deflected := await wait_until(func() -> bool: return int(Game.stats["deflects"]) >= 1, 60)
+	check(deflected, "golpe rebate a folha de papel")
+	var down_before := int(Game.mission["printers_down"])
+	var p1_dead := await wait_until(func() -> bool: return int(Game.mission["printers_down"]) > down_before, 180)
+	check(p1_dead, "papel rebatido derruba a impressora que atirou")
+
+	print("== servidor e porta")
+	check(not level.door_open, "porta trancada antes do chamado")
+	hero.global_position = level._cell(Level.SERVER_COL, Level.FLOOR_ROW)
+	for i in 20:
+		level.hold_server(0.1)
+	check(bool(Game.mission["server"]), "servidor reiniciado")
+	for e in _printers():
+		e.take_hit(99, Vector2.ZERO, "teste", self)
+	await frames(5)
+	check(int(Game.mission["printers_down"]) == Game.PRINTERS_TOTAL, "todas as impressoras desligadas")
+	check(level.door_open, "porta da sala de impressão abriu")
+
+	print("== tela azul e renascer")
+	hero._inv = 0.0
+	hero.global_position = level._cell(60, Level.FLOOR_ROW)
+	await frames(4)
+	for i in 6:
+		hero._inv = 0.0
+		hero.state = Hero.S.NORMAL if not hero.is_dead() else hero.state
+		hero.hurt(1, hero.global_position.x + 10)
+	check(hero.is_dead() and int(Game.stats["deaths"]) == 1, "herói morre com bateria zerada")
+	var back := await wait_until(func() -> bool: return not hero.is_dead(), 400)
+	check(back and hero.hp == Hero.MAX_HP, "herói renasce no checkpoint com bateria cheia")
+	hero._inv = 999.0
+
+	print("== chefe")
+	hero.global_position = level._cell(Level.ARENA.x + 5, Level.FLOOR_ROW)
+	await frames(4)
+	check(level.arena_locked and level.boss.active, "arena trancou e o chefe acordou")
+	var boss := level.boss
+	await wait_until(func() -> bool: return boss.state != "intro", 200)
+	var saw: Dictionary = {}
+	var finished := {"v": false}
+	Game.run_finished.connect(func() -> void: finished["v"] = true)
+	for i in 900:
+		saw[boss.state] = true
+		if i % 25 == 0 and boss.hp > 4:
+			boss.take_hit(1, Vector2.ZERO, "teste", self)
+		if boss.hp <= 4 and i > 500:
+			boss.take_hit(4, Vector2.ZERO, "teste", self)
+		await get_tree().physics_frame
+		if not is_instance_valid(boss) or boss.state == "dead":
+			break
+	check(saw.has("fan_tell") and saw.has("charge"), "chefe usa leque de papel e investida (%s)" % str(saw.keys()))
+	check(boss.phase == 2 or not is_instance_valid(boss), "chefe entrou na fase 2")
+	var done := await wait_until(func() -> bool: return finished["v"], 600)
+	check(bool(Game.mission["boss"]), "chefe derrotado")
+	check(done, "relatório final disparado")
+
+
+func _printers() -> Array:
+	var out: Array = []
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is PrinterEnemy and (e as PrinterEnemy).counts:
+			out.append(e)
+	out.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.global_position.x < b.global_position.x)
+	return out

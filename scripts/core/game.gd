@@ -1,0 +1,182 @@
+extends Node
+## Estado global da partida: controles, chamado (missão), estatísticas e "suco" de impacto
+## (hit-stop, tremor de tela, aberração cromática e flash).
+
+signal hp_changed(hp: int, max_hp: int)
+signal mission_changed
+signal combo_changed(count: int)
+signal boss_bar(boss_name: String, hp: int, max_hp: int)
+signal toast(text: String, color: Color)
+signal banner(title: String, subtitle: String, color: Color)
+signal player_died
+signal run_finished
+
+const PRINTERS_TOTAL := 4
+
+var hero: Hero = null
+var level: Node2D = null
+var fx_parent: Node = null
+var prompt := ""
+var shake_amount := 0.0
+var shake_time := 0.0
+var aberration := 0.0
+var flash := 0.0
+var flash_color := Color.WHITE
+var fx_enabled := true
+var running := false
+var stats: Dictionary = {}
+var mission: Dictionary = {}
+var _stop_until := 0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_setup_input()
+	reset_run()
+
+
+func reset_run() -> void:
+	stats = {"time": 0.0, "hits": 0, "max_combo": 0, "deflects": 0, "deaths": 0, "kills": 0}
+	mission = {"printers_down": 0, "server": false, "door": false, "boss": false}
+	prompt = ""
+	Engine.time_scale = 1.0
+	_stop_until = 0
+
+
+func _process(delta: float) -> void:
+	if _stop_until > 0 and Time.get_ticks_msec() >= _stop_until:
+		Engine.time_scale = 1.0
+		_stop_until = 0
+	var real := delta / maxf(Engine.time_scale, 0.001)
+	aberration = move_toward(aberration, 0.0, real * 14.0)
+	flash = move_toward(flash, 0.0, real * 3.0)
+	if running and not get_tree().paused:
+		stats["time"] = float(stats["time"]) + delta
+
+
+# ------------------------------------------------------------------ impacto
+
+func hitstop(seconds: float) -> void:
+	if not fx_enabled or seconds <= 0.0:
+		return
+	Engine.time_scale = 0.05
+	_stop_until = maxi(_stop_until, Time.get_ticks_msec() + int(seconds * 1000.0))
+
+
+func shake(amount: float, duration: float = 0.15) -> void:
+	shake_amount = maxf(shake_amount, amount)
+	shake_time = maxf(shake_time, duration)
+
+
+func pulse(amount: float) -> void:
+	aberration = maxf(aberration, amount)
+
+
+func flash_screen(color: Color, amount: float) -> void:
+	flash_color = color
+	flash = maxf(flash, amount)
+
+
+# ------------------------------------------------------------------ chamado
+
+func register_hit(combo: int) -> void:
+	stats["hits"] = int(stats["hits"]) + 1
+	stats["max_combo"] = maxi(int(stats["max_combo"]), combo)
+	combo_changed.emit(combo)
+
+
+func printer_down() -> void:
+	mission["printers_down"] = int(mission["printers_down"]) + 1
+	stats["kills"] = int(stats["kills"]) + 1
+	mission_changed.emit()
+	if int(mission["printers_down"]) == PRINTERS_TOTAL:
+		toast.emit("TODAS AS IMPRESSORAS DESLIGADAS", Pal.NEON_G)
+		Sfx.play("mission")
+	_check_door()
+
+
+func server_done() -> void:
+	mission["server"] = true
+	mission_changed.emit()
+	toast.emit("SERVIDOR DE IMPRESSÃO REINICIADO", Pal.NEON_G)
+	Sfx.play("mission")
+	_check_door()
+
+
+func door_ready() -> bool:
+	return int(mission["printers_down"]) >= PRINTERS_TOTAL and bool(mission["server"])
+
+
+func _check_door() -> void:
+	if door_ready() and not bool(mission["door"]):
+		mission["door"] = true
+		mission_changed.emit()
+
+
+func boss_done() -> void:
+	mission["boss"] = true
+	mission_changed.emit()
+
+
+func hero_died() -> void:
+	stats["deaths"] = int(stats["deaths"]) + 1
+	player_died.emit()
+
+
+func finish_run() -> void:
+	running = false
+	run_finished.emit()
+
+
+func rank() -> String:
+	var t := float(stats["time"])
+	var deaths := int(stats["deaths"])
+	var score := 0
+	score += 3 if t < 240.0 else (2 if t < 360.0 else 1)
+	score += 3 if deaths == 0 else (2 if deaths <= 2 else 0)
+	score += 2 if int(stats["max_combo"]) >= 6 else (1 if int(stats["max_combo"]) >= 3 else 0)
+	score += 1 if int(stats["deflects"]) >= 3 else 0
+	if score >= 8:
+		return "S"
+	if score >= 6:
+		return "A"
+	if score >= 4:
+		return "B"
+	return "C"
+
+
+# ------------------------------------------------------------------ controles
+
+func _setup_input() -> void:
+	_bind("left", [KEY_A, KEY_LEFT], [JOY_BUTTON_DPAD_LEFT], [[JOY_AXIS_LEFT_X, -1.0]])
+	_bind("right", [KEY_D, KEY_RIGHT], [JOY_BUTTON_DPAD_RIGHT], [[JOY_AXIS_LEFT_X, 1.0]])
+	_bind("down", [KEY_S, KEY_DOWN], [JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0]])
+	_bind("jump", [KEY_SPACE, KEY_W, KEY_UP, KEY_K], [JOY_BUTTON_A, JOY_BUTTON_DPAD_UP], [])
+	_bind("attack", [KEY_J], [JOY_BUTTON_X], [], [MOUSE_BUTTON_LEFT])
+	_bind("dash", [KEY_SHIFT, KEY_L], [JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_B], [], [MOUSE_BUTTON_RIGHT])
+	_bind("interact", [KEY_E], [JOY_BUTTON_Y], [])
+	_bind("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START], [])
+	_bind("accept", [KEY_ENTER, KEY_KP_ENTER, KEY_J], [JOY_BUTTON_A], [])
+
+
+func _bind(action: String, keys: Array, buttons: Array, axes: Array, mouse: Array = []) -> void:
+	if InputMap.has_action(action):
+		InputMap.erase_action(action)
+	InputMap.add_action(action, 0.4)
+	for k: int in keys:
+		var e := InputEventKey.new()
+		e.physical_keycode = k
+		InputMap.action_add_event(action, e)
+	for b: int in buttons:
+		var e := InputEventJoypadButton.new()
+		e.button_index = b
+		InputMap.action_add_event(action, e)
+	for a: Array in axes:
+		var e := InputEventJoypadMotion.new()
+		e.axis = a[0]
+		e.axis_value = a[1]
+		InputMap.action_add_event(action, e)
+	for m: int in mouse:
+		var e := InputEventMouseButton.new()
+		e.button_index = m
+		InputMap.action_add_event(action, e)

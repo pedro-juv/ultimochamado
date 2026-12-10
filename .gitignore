@@ -1,0 +1,38 @@
+# Godot 4: cache de importação e editor (recriado ao abrir o projeto)
+.godot/
+/android/
+
+# Exportações (executáveis, .pck, builds web)
+build/
+export/
+*.pck
+*.exe
+*.zip
+
+# Presets de exportação podem conter caminhos locais e senhas de keystore
+export_presets.cfg
+*.keystore
+
+# Mono/C# (caso seja adotado no futuro)
+.mono/
+data_*/
+mono_crash.*.json
+
+# Editores e IDEs
+.vscode/
+.idea/
+*.code-workspace
+
+# Configuração local do Claude Code
+.claude/settings.local.json
+
+# Sistema operacional
+Thumbs.db
+ehthumbs.db
+desktop.ini
+.DS_Store
+
+# Temporários e logs
+*.tmp
+*.log
+*~

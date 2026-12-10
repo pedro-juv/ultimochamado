@@ -1,0 +1,99 @@
+# CTRL+ALT+DEL — protótipo 0.1
+
+Plataforma de ação (run & gun) com tema de TI, feito em **Godot 4.7** (renderizador Compatibility).
+Você é um técnico de jaleco azul, camiseta preta, calça bege e franjinha. Ainda não tem armas:
+resolve tudo **na base do notebook**.
+
+![Golpe DEL](docs/screens/05_golpe_del.png)
+
+| | |
+|---|---|
+| ![Título](docs/screens/01_titulo.png) | ![Esquiva](docs/screens/07_esquiva.png) |
+| ![Chefe](docs/screens/10_chefe_luta.png) | ![Relatório](docs/screens/15_relatorio.png) |
+
+## Fase 1: "Chamado #0001: a impressora possuída"
+
+1. Escritório à noite: desligue as **4 impressoras possuídas** (uma delas é atiradora, em cima dos arquivos).
+2. Sala do servidor: **segure E** no rack vermelho para reiniciar o servidor de impressão.
+3. A porta da **sala de impressão** abre e a arena tranca: chefe **MULTIFUNCIONAL MX-9000**.
+4. No fim aparece o relatório do chamado, com tempo, maior combo, papéis rebatidos, telas azuis e nota (S/A/B/C).
+
+As máquinas de café são checkpoints e recarregam a bateria. Se a bateria zerar, aparece a tela azul e você volta ao último café.
+
+## Controles
+
+| Ação | Teclado | Controle |
+|---|---|---|
+| Mover | A/D ou setas | analógico / D-pad |
+| Pular (segure para ir mais alto) | Espaço, W, ↑ ou K | A |
+| Descer da mesa | ↓ + pulo | ↓ + A |
+| Golpe de notebook | J ou clique esquerdo | X |
+| Esquiva (invencível) | Shift, L ou clique direito | RB / B |
+| Interagir | E | Y |
+| Pausa | Esc ou P | Start |
+
+## O notebook (cada golpe tem animação, som, rastro e peso próprios)
+
+- **CTRL** (1º golpe): pancada lateral com o notebook fechado.
+- **ALT** (2º golpe): gancho para cima; a tampa abre (a tela acende) e fecha com tudo.
+- **DEL** (3º golpe): golpe de cima para baixo com as duas mãos. O notebook abre no impacto, as teclas voam e sai uma onda no chão. Dá 2 de dano.
+- **No ar**: giro de 360° com a tampa entreaberta (dá um pulinho extra uma vez por salto).
+- **Rebater**: qualquer golpe que acerte uma folha de papel a manda de volta, em ciano, para a impressora mais próxima (3 de dano).
+- Para dar um golpe direto da esquiva, aperte J durante o dash.
+
+## Chefe: MX-9000
+
+- **Atolamento!**: leque de folhas (dá para rebater algumas).
+- **Toner vazando!**: gotas caem do teto onde piscam marcas vermelhas e deixam poças.
+- **Alimentação manual!**: investida. Esquive por dentro; quando ela bate na parede fica atordoada e leva **dano em dobro**.
+- **Imprimindo reforços**: solta impressoras pequenas.
+- Abaixo de 50% entra no **MODO FRENTE E VERSO** e fica mais rápida e agressiva.
+
+## Estilo
+
+Pixel art em 480×270 com escala inteira. Tudo é gerado por código: sprites, cenário, fonte 5×7 com acentos, efeitos sonoros e as duas músicas synthwave.
+O impacto é feito com hit-stop, tremor de tela, aberração cromática, scanlines e vinheta, rastros de golpe e imagens residuais na esquiva.
+A referência de clima é a de jogos de ação neon noturnos; a arte e o design são próprios.
+
+## Estrutura
+
+```
+project.godot            configuração (480x270, pixel perfeito, autoloads Game e Sfx)
+scenes/main.tscn         cena principal (título > fase > relatório)
+scripts/core/            Game (estado, missão, impacto, controles), Sfx + Synth (áudio), fonte, paleta, canvas de pixel
+scripts/gfx/             arte procedural: herói (por poses), impressoras/chefe, cenário
+scripts/actors/          Hero, PrinterEnemy, PaperShot, PrinterBoss, InkDrop
+scripts/level/level.gd   montagem da fase, câmera, checkpoints, servidor, porta e arena
+scripts/ui/hud.gd        HUD, faixas de título, barra do chefe, tela azul, pausa
+scripts/fx/              partículas, rastros de golpe, textos de impacto
+shaders/                 pós-processamento CRT e flash de dano
+tests/                   testes automáticos
+tools/                   capturas de tela e exportação das folhas de sprite
+docs/                    capturas (screens/) e folhas de sprite (art/)
+```
+
+## Rodar e testar
+
+Requer **Godot 4.7** (versão padrão, sem .NET). Abra a pasta no Godot e aperte F5, ou rode pelo terminal
+na pasta do projeto (troque `godot` pelo caminho do seu executável):
+
+```powershell
+godot --path .
+```
+
+Testes automáticos (41 verificações: arte, áudio, combo, golpe aéreo, esquiva, rebater papel, servidor, porta, morte e renascimento, chefe).
+No Windows use o executável `_console.exe` para ver a saída:
+
+```powershell
+godot --headless --path . res://tests/test_runner.tscn
+```
+
+Capturas de tela (abre uma janela e joga sozinho por ~30 s): `res://tools/shots.tscn`.
+Folhas de sprite ampliadas: `-s res://tools/dump_art.gd`.
+
+## Próximos passos sugeridos
+
+- Fases 2 e 3 (ex.: data center superaquecido, rede Wi-Fi assombrada) com chefes novos.
+- Primeiras "armas" de TI desbloqueáveis (cabo de rede como chicote, pendrive arremessável).
+- Arte final à mão por cima das poses procedurais e mais quadros de animação.
+- Menu de opções (volume, remapear teclas, desligar efeitos de tela).
