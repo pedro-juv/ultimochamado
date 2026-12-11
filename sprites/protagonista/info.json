@@ -10,9 +10,18 @@
   "escala": 0.6744,
   "animacoes": {
     "idle": {
-      "fps": 7,
+      "fps": 5,
       "repete": true,
-      "quadros": 7
+      "quadros": 7,
+      "duracoes_ms": [
+        260,
+        240,
+        200,
+        180,
+        180,
+        200,
+        240
+      ]
     },
     "run": {
       "fps": 14,

@@ -70,6 +70,11 @@ python tools/montar_heroi_jogo.py "$HOME\Desktop\Previas inspiracao\folhas_e_rec
 
 `--altura` é a altura do personagem em pé no jogo, em pixels. O script regrava `protagonista/` e o `info.json`.
 
+O jogo lê só os PNGs e o `info.json` desta pasta; o script acima é uma ferramenta para quando a folha
+mudar, não precisa rodar para jogar. A exceção é a `idle`: ela veio pronta do teste de animações
+(pack `new_idle`, 7 quadros com os tempos do GIF em `duracoes_ms`). O script mantém as animações da lista
+`PRONTAS` como estão ao regravar o resto.
+
 No `info.json`, uma animação com `"loop_desde": N` (e opcionalmente `"fps_loop"`) toca os quadros `0..N-1` uma vez
 e depois repete só os quadros de `N` em diante (ex.: a idle levanta a mão e fica alternando com a mão na cintura).
 `"duracoes_ms": [...]` dá o tempo de cada quadro em milissegundos (no lugar do `fps`).

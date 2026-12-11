@@ -29,8 +29,11 @@ DST = ROOT / "sprites" / "protagonista"
 # Folha v4 (protagonista_v4). Quadros com recorte errado na folha (dois bonecos no mesmo quadro)
 # ficam de fora: aereo_dash 6, tomando_dano 6 e 7, agachado_chute 1.
 # Nos golpes o jogo distribui os quadros pela duração do golpe; o fps só vale para o resto.
+# A idle não vem da folha: veio pronta de tools/testar_animacoes.py (pack "new_idle") e fica em
+# PRONTAS, que o script preserva (pasta e entrada no info.json) ao regerar o resto.
+PRONTAS = ["idle"]
+
 MAP = {
-    "idle": ("idle", [1, 2, 3, 4, 5, 6, 7], 7, True),
     "run": ("correndo", [1, 2, 3, 4, 5, 6, 7], 14, True),
     "jump": ("pulo", [2, 3], 10, False),
     "fall": ("pulo", [4, 5], 8, False),
@@ -132,9 +135,24 @@ def main():
     W, AY = 2 * half, math.ceil(say)
     H = AY + 2
 
+    old = json.loads((DST / "info.json").read_text(encoding="utf-8")) if (DST / "info.json").exists() else {}
+    kept = {}
+    for name in PRONTAS:
+        if (DST / name).is_dir() and name in old.get("animacoes", {}):
+            if old["ancora"] != [half, AY] or old["tamanho"] != [W, H]:
+                raise SystemExit(f"'{name}' foi feita para âncora {old['ancora']} / tamanho {old['tamanho']}; "
+                                 f"refaça-a com tools/testar_animacoes.py para ({half}, {AY}) / {W}x{H}")
+            kept[name] = (old["animacoes"][name], {f.name: f.read_bytes() for f in (DST / name).glob("*.png")})
+        else:
+            print(f"aviso: animação pronta '{name}' não encontrada em {DST}")
     if DST.exists():
         shutil.rmtree(DST)
     info = {"ancora": [half, AY], "tamanho": [W, H], "escala": round(s, 4), "animacoes": {}}
+    for name, (spec, files) in kept.items():
+        (DST / name).mkdir(parents=True)
+        for fname, data in files.items():
+            (DST / name / fname).write_bytes(data)
+        info["animacoes"][name] = spec
     for name, (src_anim, frames, fps, loop) in MAP.items():
         d = DST / name
         d.mkdir(parents=True)
@@ -148,7 +166,7 @@ def main():
             canvas.save(d / f"{i}.png")
         info["animacoes"][name] = {"fps": fps, "repete": loop, "quadros": len(frames)}
     (DST / "info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"escala {s:.3f}, canvas {W}x{H}, âncora ({half}, {AY}), {len(MAP)} animações")
+    print(f"escala {s:.3f}, canvas {W}x{H}, âncora ({half}, {AY}), {len(MAP)} animações da folha + {len(kept)} prontas")
 
 
 if __name__ == "__main__":
