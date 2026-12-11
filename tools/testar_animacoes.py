@@ -7,6 +7,11 @@ Aceita, dentro da pasta de teste:
                            se tiver um quadro só, vira uma animação de 1 quadro
 Pastas e arquivos que começam com "_" são ignorados (o resultado vai para _resultado/).
 
+Ordem dos quadros (opcional): _config.json na pasta, com o nome da animação e os quadros
+(contando do 1, na ordem dos arquivos):
+  {"idle": {"intro": [1, 2], "loop": [3, 4], "fps": 6, "fps_loop": 4}}
+"intro" toca uma vez, depois só "loop" se repete. Sem "intro", "loop" vira a animação inteira.
+
 O NOME diz qual animação do jogo é substituída (veja ALIASES): idle/parado, correndo, pulo, queda,
 esquiva/dash, dano, dano_aereo, morte, golpe_ctrl/atk1, golpe_alt/atk2, golpe_del/atk3, aereo/air.
 Nomes que não batem com nenhuma entram só nas prévias.
@@ -286,6 +291,10 @@ def main() -> None:
     AX, AY = info["ancora"]
 
     anims = read_all(folder)
+    cfg_path = folder / "_config.json"
+    config = {}
+    if cfg_path.exists():
+        config = {slug(k): v for k, v in json.loads(cfg_path.read_text(encoding="utf-8-sig")).items()}
     if not anims:
         sys.exit(f"nenhuma animação em {folder} (solte .gif, .png ou pastas com PNGs)")
 
@@ -349,18 +358,37 @@ def main() -> None:
             if lost > 0:
                 warns.append(f"{lost}px ficaram fora do quadro do jogo ({W}x{H})")
             game.append(canvas)
+        # ordem dos quadros (_config.json): introdução que toca uma vez + trecho que se repete
+        cfg = config.get(slug(name)) or config.get(key) or {}
+        n_src = len(game)
+        intro = [int(i) for i in cfg.get("intro", [])]
+        loop_part = [int(i) for i in cfg.get("loop", [])]
+        bad = [i for i in intro + loop_part if not 1 <= i <= n_src]
+        if bad:
+            sys.exit(f"_config.json: {name} tem {n_src} quadros; quadro(s) {bad} não existem")
+        if loop_part:
+            game = [game[i - 1] for i in intro + loop_part]
+            loop = True
+        fps = int(cfg.get("fps", fps))
         d = out / key
         d.mkdir()
         for i, g in enumerate(game):
             g.save(d / f"{i}.png")
-        result["animacoes"][key] = {"fps": int(fps), "repete": bool(loop), "quadros": len(game), "escala": round(s, 4)}
+        entry = {"fps": int(fps), "repete": bool(loop), "quadros": len(game), "escala": round(s, 4)}
+        if intro and loop_part:
+            entry["loop_desde"] = len(intro)
+            entry["fps_loop"] = int(cfg.get("fps_loop", fps))
+        result["animacoes"][key] = entry
         cur = game_frames(info, target) if target else []
-        save_preview(game, cur[0] if cur else None, fps, out / f"previa_{key}.gif", info)
+        seq = game + (game[len(intro):] * 2 if intro and loop_part else [])   # prévia: intro + loop 3x
+        save_preview(seq, cur[0] if cur else None, fps, out / f"previa_{key}.gif", info)
         rows.append((key, cur, game))
         feet = [ (np.flatnonzero((np.array(g)[..., 3] > 0).any(axis=1)).max() if g.getbbox() else AY) for g in game]
         if not same and max(feet) - min(feet) > 2:
             warns.append("pés em alturas diferentes entre quadros")
         line = f"{name}: {len(frames)} quadros, {fps} fps"
+        if loop_part:
+            line += f" (ordem: {'intro ' + str(intro) + ', ' if intro else ''}loop {loop_part})"
         line += f" -> substitui '{target}' no jogo" if target and key == target else " -> só prévia (nome não é de animação do jogo)"
         line += f"\n    escala {s:.3f}" + (" (pela pose parada)" if by_idle else f" (estimada: maior altura {ref_h}px; se ficar errada, use --escala)")
         if k > 1:

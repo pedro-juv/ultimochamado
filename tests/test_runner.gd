@@ -69,6 +69,16 @@ func _run() -> void:
 	check(level.is_solid(10, Level.FLOOR_ROW) and not level.is_solid(32, Level.FLOOR_ROW), "piso e vão no piso")
 	await frames(20)
 	check(hero.is_on_floor(), "herói pousa no chão")
+	if hero.sprite.sprite_frames.has_animation("idle_loop"):
+		# idle com introdução: toca "idle" uma vez e depois fica só em "idle_loop"
+		var seq: Array[String] = []
+		for i in 240:
+			await get_tree().physics_frame
+			var cur := "%s:%d" % [hero.sprite.animation, hero.sprite.frame]
+			if seq.is_empty() or seq[-1] != cur:
+				seq.append(cur)
+		print("   sequência parada: ", " > ".join(seq))
+		check(hero.sprite.animation == "idle_loop" and not seq.slice(seq.find("idle_loop:0")).any(func(s: String) -> bool: return s.begins_with("idle:")), "idle emenda no trecho em loop e não volta à introdução")
 
 	print("== combo de notebook")
 	var p0: PrinterEnemy = printers[0]

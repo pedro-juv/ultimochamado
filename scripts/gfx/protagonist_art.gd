@@ -3,6 +3,8 @@ extends RefCounted
 ## Novo protagonista (teste): animações em PNG de res://sprites/protagonista/, geradas por
 ## tools/montar_heroi_jogo.py a partir dos quadros em alta resolução da folha do personagem.
 ## info.json traz a âncora (pés), o tamanho do quadro e o fps/repetição de cada animação.
+## Animação com "loop_desde": N vira duas: <anim> (quadros 0..N-1, toca uma vez) e <anim>_loop
+## (quadros N.., repete, fps "fps_loop"). O Hero toca a primeira e emenda na segunda.
 
 const DIR := "res://sprites/protagonista/"
 
@@ -35,15 +37,32 @@ static func frames() -> SpriteFrames:
 	sf.remove_animation("default")
 	var anims: Dictionary = info()["animacoes"]
 	for anim: String in anims:
-		var spec: Dictionary = anims[anim]
-		sf.add_animation(anim)
-		sf.set_animation_speed(anim, float(spec["fps"]))
-		sf.set_animation_loop(anim, bool(spec["repete"]))
-		for img in SpriteLib.anim_images("protagonista", anim):
-			sf.add_frame(anim, ImageTexture.create_from_image(img))
+		_set_anim(sf, anim, anims[anim], SpriteLib.anim_images("protagonista", anim))
 	_apply_test_override(sf)
 	_frames = sf
 	return sf
+
+
+## Cria (ou troca) a animação; com "loop_desde" separa a introdução do trecho que se repete.
+static func _set_anim(sf: SpriteFrames, anim: String, spec: Dictionary, imgs: Array[Image]) -> void:
+	var loop_name := anim + "_loop"
+	for a in [anim, loop_name]:
+		if sf.has_animation(a):
+			sf.remove_animation(a)
+	var split := int(spec.get("loop_desde", 0))
+	if split <= 0 or split >= imgs.size():
+		split = imgs.size()
+	sf.add_animation(anim)
+	sf.set_animation_speed(anim, float(spec["fps"]))
+	sf.set_animation_loop(anim, bool(spec["repete"]) and split == imgs.size())
+	for i in split:
+		sf.add_frame(anim, ImageTexture.create_from_image(imgs[i]))
+	if split < imgs.size():
+		sf.add_animation(loop_name)
+		sf.set_animation_speed(loop_name, float(spec.get("fps_loop", spec["fps"])))
+		sf.set_animation_loop(loop_name, true)
+		for i in range(split, imgs.size()):
+			sf.add_frame(loop_name, ImageTexture.create_from_image(imgs[i]))
 
 
 ## Pasta passada com "-- --teste-sprites=<pasta>" (gerada por tools/testar_animacoes.py), ou "".
@@ -78,9 +97,5 @@ static func _apply_test_override(sf: SpriteFrames) -> void:
 				imgs.append(img)
 		if imgs.is_empty():
 			continue
-		sf.clear(anim)
-		sf.set_animation_speed(anim, float(anims[anim]["fps"]))
-		sf.set_animation_loop(anim, bool(anims[anim]["repete"]))
-		for img in imgs:
-			sf.add_frame(anim, ImageTexture.create_from_image(img))
+		_set_anim(sf, anim, anims[anim], imgs)
 		print("teste-sprites: ", anim, " (", imgs.size(), " quadros) de ", dir)

@@ -82,7 +82,7 @@ na pasta do projeto (troque `godot` pelo caminho do seu executável):
 godot --path .
 ```
 
-Testes automáticos (46 verificações: arte, áudio, combo, golpe aéreo, esquiva, rebater papel, servidor, porta, morte e renascimento, chefe).
+Testes automáticos (46+ verificações: arte, áudio, combo, golpe aéreo, esquiva, rebater papel, servidor, porta, morte e renascimento, chefe).
 No Windows use o executável `_console.exe` para ver a saída:
 
 ```powershell

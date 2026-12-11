@@ -467,8 +467,15 @@ func _animate() -> void:
 		sprite.frame = manual
 		sprite.pause()
 	else:
-		# animação que não repete (pulo, dano, morte) para no último quadro
-		if sprite.animation != anim or (not sprite.is_playing() and sprite.sprite_frames.get_animation_loop(anim)):
+		# animação que não repete (pulo, dano, morte) para no último quadro;
+		# com <anim>_loop (ex.: idle), a introdução toca uma vez e emenda no trecho que se repete
+		var loop_name := anim + "_loop"
+		if sprite.sprite_frames.has_animation(loop_name):
+			if sprite.animation == anim and not sprite.is_playing():
+				sprite.play(loop_name)
+			elif sprite.animation != anim and sprite.animation != loop_name:
+				sprite.play(anim)
+		elif sprite.animation != anim or (not sprite.is_playing() and sprite.sprite_frames.get_animation_loop(anim)):
 			sprite.play(anim)
 		sprite.speed_scale = clampf(absf(velocity.x) / RUN, 0.6, 1.4) if anim == "run" else 1.0
 	sprite.scale = sprite.scale.lerp(Vector2.ONE, 0.25)
