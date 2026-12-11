@@ -36,3 +36,9 @@ desktop.ini
 *.tmp
 *.log
 *~
+
+# Python (ferramentas em tools/)
+__pycache__/
+
+# Referências de arte (folhas e recortes): só local, não vai para o git
+inspiracao/

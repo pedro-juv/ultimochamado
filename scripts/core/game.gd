@@ -33,6 +33,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
 	reset_run()
+	get_window().size_changed.connect(_fit_screen)
+	_fit_screen()
 
 
 func reset_run() -> void:
@@ -44,6 +46,8 @@ func reset_run() -> void:
 
 
 func _process(delta: float) -> void:
+	if Input.is_action_just_pressed("fullscreen"):
+		toggle_fullscreen()
 	if _stop_until > 0 and Time.get_ticks_msec() >= _stop_until:
 		Engine.time_scale = 1.0
 		_stop_until = 0
@@ -157,6 +161,11 @@ func _setup_input() -> void:
 	_bind("interact", [KEY_E], [JOY_BUTTON_Y], [])
 	_bind("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START], [])
 	_bind("accept", [KEY_ENTER, KEY_KP_ENTER, KEY_J], [JOY_BUTTON_A], [])
+	_bind("fullscreen", [KEY_F11], [], [])
+	var alt_enter := InputEventKey.new()
+	alt_enter.physical_keycode = KEY_ENTER
+	alt_enter.alt_pressed = true
+	InputMap.action_add_event("fullscreen", alt_enter)
 
 
 func _bind(action: String, keys: Array, buttons: Array, axes: Array, mouse: Array = []) -> void:
@@ -180,3 +189,21 @@ func _bind(action: String, keys: Array, buttons: Array, axes: Array, mouse: Arra
 		var e := InputEventMouseButton.new()
 		e.button_index = m
 		InputMap.action_add_event(action, e)
+
+
+# ------------------------------------------------------------------ tela
+
+func toggle_fullscreen() -> void:
+	var w := get_window()
+	var full := w.mode == Window.MODE_FULLSCREEN or w.mode == Window.MODE_EXCLUSIVE_FULLSCREEN
+	w.mode = Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
+
+
+## Escala inteira (pixel perfeito) quando ela ocupa quase toda a janela, como na tela cheia
+## em 1920x1080 (3x). Se sobraria muita borda preta (janela maximizada, por exemplo), usa
+## escala fracionária para preencher.
+func _fit_screen() -> void:
+	var w := get_window()
+	var k := minf(w.size.x / 640.0, w.size.y / 360.0)
+	var whole := maxf(floorf(k), 1.0)
+	w.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER if whole / k >= 0.9 else Window.CONTENT_SCALE_STRETCH_FRACTIONAL

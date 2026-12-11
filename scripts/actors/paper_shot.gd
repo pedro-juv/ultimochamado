@@ -3,8 +3,8 @@ extends Node2D
 ## Folha de papel cuspida pelas impressoras. Um golpe do notebook rebate a folha
 ## na direção do inimigo mais próximo, e aí ela causa 3 de dano.
 
-const SPEED := 150.0
-const DEFLECT_SPEED := 330.0
+const SPEED := 225.0
+const DEFLECT_SPEED := 495.0
 
 var velocity := Vector2.ZERO
 var friendly := false
@@ -63,7 +63,7 @@ func _in_wall() -> bool:
 
 
 func hurt_rect() -> Rect2:
-	return Rect2(global_position - Vector2(6, 5), Vector2(12, 10))
+	return Rect2(global_position - Vector2(9, 7), Vector2(18, 14))
 
 
 func take_hit(_dmg: int, kb: Vector2, _kind: String, _source: Node) -> bool:
@@ -76,7 +76,7 @@ func take_hit(_dmg: int, kb: Vector2, _kind: String, _source: Node) -> bool:
 	if is_instance_valid(shooter) and shooter.is_in_group("enemy"):
 		target = shooter
 	if target == null:
-		var best := 400.0
+		var best := 600.0
 		for e in get_tree().get_nodes_in_group("enemy"):
 			var d := (e as Node2D).global_position.distance_to(global_position)
 			if d < best:
@@ -91,7 +91,7 @@ func take_hit(_dmg: int, kb: Vector2, _kind: String, _source: Node) -> bool:
 	Game.stats["deflects"] = int(Game.stats["deflects"]) + 1
 	Sfx.play("deflect", 0.04)
 	Fx.ring(global_position, Pal.NEON_C)
-	Fx.word(global_position + Vector2(0, -12), "REBATIDO!", Pal.NEON_C)
+	Fx.word(global_position + Vector2(0, -18), "REBATIDO!", Pal.NEON_C)
 	Game.hitstop(0.08)
 	Game.pulse(3.0)
 	return true

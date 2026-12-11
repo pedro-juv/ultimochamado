@@ -5,10 +5,14 @@ extends Node
 const OUT := "res://docs/screens/"
 
 var main: Node
+var _out := OUT   ## outra pasta: passe "-- out=C:/caminho/" na linha de comando
 
 
 func _ready() -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("out="):
+			_out = arg.substr(4).trim_suffix("/") + "/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out))
 	if "nofx" in OS.get_cmdline_user_args():
 		Game.fx_enabled = false
 	_heartbeat()
@@ -24,7 +28,7 @@ func _ready() -> void:
 	hero.invincible = true
 	# combo na primeira impressora
 	var p: PrinterEnemy = _first_printer()
-	hero.global_position = p.global_position + Vector2(-18, 0)
+	hero.global_position = p.global_position + Vector2(-30, 0)
 	hero.facing = 1
 	await _wait(0.6)
 	hero.start_attack("atk1")
@@ -116,5 +120,5 @@ func _shot(file_name: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
-	img.save_png(OUT + file_name + ".png")
+	img.save_png(_out + file_name + ".png")
 	print("captura ", file_name)

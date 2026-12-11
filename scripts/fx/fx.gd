@@ -21,11 +21,11 @@ static func debris(at: Vector2, colors: Array, n: int, speed: float, grav: float
 
 
 static func sparks(at: Vector2, color: Color, n: int = 8, dir: Vector2 = Vector2.UP) -> void:
-	debris(at, [Pal.WHITE, color, color], n, 170.0, 300.0, 0.3, dir, 140.0)
+	debris(at, [Pal.WHITE, color, color], n, 255.0, 450.0, 0.3, dir, 140.0, 2)
 
 
 static func dust(at: Vector2, n: int = 5) -> void:
-	debris(at, [Color(0.75, 0.72, 0.85, 0.6)], n, 40.0, -10.0, 0.4, Vector2.UP, 160.0)
+	debris(at, [Color(0.75, 0.72, 0.85, 0.6)], n, 60.0, -15.0, 0.4, Vector2.UP, 160.0, 2)
 
 
 static func keycaps(at: Vector2) -> void:
@@ -33,11 +33,11 @@ static func keycaps(at: Vector2) -> void:
 
 
 static func paper_bits(at: Vector2, n: int = 10) -> void:
-	debris(at, [Pal.PAPER, Color("c9c6bb"), Pal.PAPER], n, 120.0, 160.0, 0.9, Vector2.UP, 200.0, 2)
+	debris(at, [Pal.PAPER, Color("c9c6bb"), Pal.PAPER], n, 180.0, 240.0, 0.9, Vector2.UP, 200.0, 3)
 
 
 static func toner(at: Vector2, n: int = 10) -> void:
-	debris(at, [Pal.INK, Color("00a3e0"), Color("e6007e"), Color("ffd100")], n, 150.0, 500.0, 0.6, Vector2.UP, 160.0, 1)
+	debris(at, [Pal.INK, Color("00a3e0"), Color("e6007e"), Color("ffd100")], n, 225.0, 750.0, 0.6, Vector2.UP, 160.0, 2)
 
 
 static func slash(owner: Node2D, kind: String, facing: int, color: Color) -> void:
@@ -87,7 +87,7 @@ static func word(at: Vector2, text: String, color: Color, big: bool = false) -> 
 	label.z_index = 60
 	p.add_child(label)
 	var tw := label.create_tween()
-	tw.tween_property(label, "position:y", label.position.y - 14.0, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(label, "position:y", label.position.y - 21.0, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(label, "modulate:a", 0.0, 0.3).set_delay(0.45)
 	tw.tween_callback(label.queue_free)
 

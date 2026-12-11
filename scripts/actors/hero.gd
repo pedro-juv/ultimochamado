@@ -5,29 +5,31 @@ extends CharacterBody2D
 ## com as duas mãos de cima para baixo). No ar: giro de 360 graus. Esquiva com invencibilidade.
 ## Acertar uma folha de papel com o golpe rebate a folha de volta.
 
-const RUN := 135.0
-const ACCEL := 1100.0
-const FRICTION := 1400.0
-const AIR_ACCEL := 850.0
-const GRAVITY := 950.0
-const JUMP_V := -330.0
-const MAX_FALL := 380.0
+const RUN := 202.0
+const ACCEL := 1650.0
+const FRICTION := 2100.0
+const AIR_ACCEL := 1275.0
+const GRAVITY := 1425.0
+const JUMP_V := -495.0
+const MAX_FALL := 570.0
 const COYOTE := 0.1
 const BUFFER := 0.12
-const DASH_SPEED := 330.0
+const DASH_SPEED := 495.0
 const DASH_TIME := 0.17
 const DASH_CD := 0.38
 const MAX_HP := 5
 const INV_TIME := 1.0
+## Teste do novo protagonista (sprites/protagonista). false = volta ao herói procedural 48x40 (fica pequeno na escala nova).
+const NEW_ART := true
 
 enum S { NORMAL, ATTACK, DASH, HURT, DEAD }
 
 ## Cada golpe tem animação, janela ativa (on/off), caixa de acerto, empurrão e peso próprios.
 const ATTACKS := {
-	"atk1": {"dur": 0.27, "on": 0.07, "off": 0.15, "box": Rect2(4, -30, 28, 24), "dmg": 1, "kb": Vector2(150, -40), "lunge": 160.0, "stop": 0.05, "shake": 2.0, "frames": 5, "sfx": "swing1", "word": "CTRL", "color": Color("2de2e6")},
-	"atk2": {"dur": 0.31, "on": 0.09, "off": 0.21, "box": Rect2(2, -44, 26, 40), "dmg": 1, "kb": Vector2(90, -210), "lunge": 110.0, "stop": 0.06, "shake": 2.5, "frames": 5, "sfx": "swing2", "word": "ALT", "color": Color("ff3caa")},
-	"atk3": {"dur": 0.44, "on": 0.17, "off": 0.28, "box": Rect2(2, -34, 36, 36), "dmg": 2, "kb": Vector2(280, -130), "lunge": 200.0, "stop": 0.11, "shake": 5.0, "frames": 5, "sfx": "swing3", "word": "DEL", "color": Color("ffd23f")},
-	"air": {"dur": 0.3, "on": 0.03, "off": 0.24, "box": Rect2(-22, -40, 44, 42), "dmg": 1, "kb": Vector2(140, -80), "lunge": 0.0, "stop": 0.05, "shake": 2.0, "frames": 4, "sfx": "swing_air", "word": "", "color": Color("b388ff")},
+	"atk1": {"dur": 0.27, "on": 0.07, "off": 0.15, "box": Rect2(6, -46, 54, 38), "dmg": 1, "kb": Vector2(225, -60), "lunge": 240.0, "stop": 0.05, "shake": 2.0, "frames": 5, "sfx": "swing1", "word": "CTRL", "color": Color("2de2e6")},
+	"atk2": {"dur": 0.31, "on": 0.09, "off": 0.21, "box": Rect2(0, -66, 36, 62), "dmg": 1, "kb": Vector2(135, -315), "lunge": 165.0, "stop": 0.06, "shake": 2.5, "frames": 5, "sfx": "swing2", "word": "ALT", "color": Color("ff3caa")},
+	"atk3": {"dur": 0.44, "on": 0.17, "off": 0.28, "box": Rect2(4, -56, 52, 58), "dmg": 2, "kb": Vector2(420, -195), "lunge": 300.0, "stop": 0.11, "shake": 5.0, "frames": 5, "sfx": "swing3", "word": "DEL", "color": Color("ffd23f")},
+	"air": {"dur": 0.3, "on": 0.03, "off": 0.24, "box": Rect2(-24, -62, 64, 64), "dmg": 1, "kb": Vector2(210, -120), "lunge": 0.0, "stop": 0.05, "shake": 2.0, "frames": 4, "sfx": "swing_air", "word": "", "color": Color("b388ff")},
 }
 const NEXT := {"atk1": "atk2", "atk2": "atk3"}
 
@@ -59,23 +61,29 @@ var _combo_t := 0.0
 var _was_floor := true
 var sprite: AnimatedSprite2D
 var _mat: ShaderMaterial
+var _new_art := false   # sprites novos já trazem o rastro do golpe desenhado
 
 
 func _ready() -> void:
 	add_to_group("hero")
 	collision_layer = 4
 	collision_mask = 1 | 2
-	floor_snap_length = 3.0
+	floor_snap_length = 5.0
 	var shape := CollisionShape2D.new()
 	var r := RectangleShape2D.new()
-	r.size = Vector2(8, 22)
+	r.size = Vector2(14, 40)
 	shape.shape = r
-	shape.position = Vector2(0, -11)
+	shape.position = Vector2(0, -20)
 	add_child(shape)
 	sprite = AnimatedSprite2D.new()
-	sprite.sprite_frames = HeroArt.frames()
 	sprite.centered = false
-	sprite.offset = Vector2(-24, -39)
+	_new_art = NEW_ART and ProtagonistArt.available()
+	if _new_art:
+		sprite.sprite_frames = ProtagonistArt.frames()
+		sprite.offset = ProtagonistArt.offset()
+	else:
+		sprite.sprite_frames = HeroArt.frames()
+		sprite.offset = Vector2(-24, -39)
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shaders/flash.gdshader")
 	_mat.set_shader_parameter("flash", 0.0)
@@ -106,10 +114,10 @@ func _physics_process(delta: float) -> void:
 	match state:
 		S.DEAD:
 			_gravity(delta)
-			velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
 		S.HURT:
 			_gravity(delta)
-			velocity.x = move_toward(velocity.x, 0.0, 500.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, 750.0 * delta)
 			if _hurt_t <= 0.0:
 				state = S.NORMAL
 		S.DASH:
@@ -156,7 +164,7 @@ func _jump_logic(on_floor: bool, delta: float) -> void:
 			_buffer = 0.0
 			set_collision_mask_value(2, false)
 			_drop_t = 0.22
-			position.y += 2.0
+			position.y += 3.0
 		elif _coyote > 0.0:
 			_buffer = 0.0
 			_coyote = 0.0
@@ -169,7 +177,7 @@ func _jump_logic(on_floor: bool, delta: float) -> void:
 
 
 func _on_platform() -> bool:
-	var q := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -2), global_position + Vector2(0, 6), 2)
+	var q := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -3), global_position + Vector2(0, 9), 2)
 	return not get_world_2d().direct_space_state.intersect_ray(q).is_empty()
 
 
@@ -221,7 +229,7 @@ func start_attack(name: String) -> void:
 	Sfx.play(str(ATTACKS[name]["sfx"]), 0.07)
 	if name == "air" and _air_hop:
 		_air_hop = false
-		velocity.y = minf(velocity.y, -110.0)
+		velocity.y = minf(velocity.y, -165.0)
 
 
 func _attack_process(delta: float) -> void:
@@ -245,7 +253,8 @@ func _attack_process(delta: float) -> void:
 		_gravity(delta)
 	if atk_t >= on and not _slash_done:
 		_slash_done = true
-		Fx.slash(self, attack, facing, a["color"])
+		if not _new_art:
+			Fx.slash(self, attack, facing, a["color"])
 	if atk_t >= on and atk_t <= off:
 		_do_hits(a)
 	if _pressed("attack") and atk_t > on * 0.5:
@@ -302,7 +311,7 @@ func _on_landed(a: Dictionary, at: Vector2) -> void:
 	_combo_t = 1.6
 	Game.register_hit(combo)
 	if not _landed and str(a["word"]) != "":
-		Fx.word(at + Vector2(0, -16), str(a["word"]), a["color"], heavy)
+		Fx.word(at + Vector2(0, -24), str(a["word"]), a["color"], heavy)
 	if heavy and not _landed:
 		Fx.keycaps(at)
 		Sfx.play("keys", 0.05)
@@ -351,7 +360,7 @@ func _dash_process(delta: float) -> void:
 # ------------------------------------------------------------------ dano
 
 func hurt_rect() -> Rect2:
-	return Rect2(global_position + Vector2(-5, -23), Vector2(10, 23))
+	return Rect2(global_position + Vector2(-8, -42), Vector2(16, 42))
 
 
 func is_invulnerable() -> bool:
@@ -372,7 +381,7 @@ func hurt(dmg: int, from_x: float) -> bool:
 	Game.hitstop(0.08)
 	Game.flash_screen(Pal.NEON_R, 0.25)
 	_mat.set_shader_parameter("flash", 1.0)
-	Fx.sparks(global_position + Vector2(0, -12), Pal.NEON_R, 8)
+	Fx.sparks(global_position + Vector2(0, -28), Pal.NEON_R, 10)
 	attack = ""
 	if hp <= 0:
 		die()
@@ -383,7 +392,7 @@ func hurt(dmg: int, from_x: float) -> bool:
 	var dir := signf(global_position.x - from_x)
 	if dir == 0.0:
 		dir = -facing
-	velocity = Vector2(dir * 140.0, -170.0)
+	velocity = Vector2(dir * 210.0, -255.0)
 	return true
 
 
@@ -392,7 +401,7 @@ func die() -> void:
 		return
 	state = S.DEAD
 	attack = ""
-	velocity = Vector2(-facing * 60.0, -200.0)
+	velocity = Vector2(-facing * 90.0, -300.0)
 	Sfx.play("bsod")
 	Game.hero_died()
 
@@ -444,16 +453,21 @@ func _animate() -> void:
 		S.ATTACK:
 			anim = attack
 			var a: Dictionary = ATTACKS[attack]
-			var n: int = a["frames"]
+			var n: int = sprite.sprite_frames.get_frame_count(anim)
 			manual = mini(int(atk_t / float(a["dur"]) * n), n - 1)
 		S.DASH:
 			anim = "dash"
 		S.HURT, S.DEAD:
 			anim = "hurt"
+			var sf := sprite.sprite_frames
+			if state == S.DEAD and sf.has_animation("dead"):
+				anim = "dead"
+			elif not is_on_floor() and sf.has_animation("hurt_air"):
+				anim = "hurt_air"
 		_:
 			if not is_on_floor():
-				anim = "jump" if velocity.y < -20.0 else "fall"
-			elif absf(velocity.x) > 15.0:
+				anim = "jump" if velocity.y < -30.0 else "fall"
+			elif absf(velocity.x) > 22.0:
 				anim = "run"
 	if manual >= 0:
 		if sprite.animation != anim:
@@ -461,7 +475,8 @@ func _animate() -> void:
 		sprite.frame = manual
 		sprite.pause()
 	else:
-		if sprite.animation != anim or not sprite.is_playing():
+		# animação que não repete (pulo, dano, morte) para no último quadro
+		if sprite.animation != anim or (not sprite.is_playing() and sprite.sprite_frames.get_animation_loop(anim)):
 			sprite.play(anim)
 		sprite.speed_scale = clampf(absf(velocity.x) / RUN, 0.6, 1.4) if anim == "run" else 1.0
 	sprite.scale = sprite.scale.lerp(Vector2.ONE, 0.25)

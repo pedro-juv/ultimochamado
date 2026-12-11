@@ -93,6 +93,7 @@ static func _build() -> SpriteFrames:
 		var hand := Vector2(24, 20) + Vector2.RIGHT.rotated(deg_to_rad(ang)) * 6.0
 		air.append(P({"hip": Vector2(24, 26), "lean": 1.0, "ff": Vector2(28, 33), "bf": Vector2(21, 34), "fh": hand, "bh": Vector2(19, 24), "lap": ang, "open": 0.15, "tail": [-2.0, -3.0, 1.0, 2.0][i], "hem": -1.0}))
 	_add(sf, "air", air, 1.0, false)
+	SpriteLib.apply(sf, "hero")
 	return sf
 
 

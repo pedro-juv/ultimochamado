@@ -51,17 +51,18 @@ As máquinas de café são checkpoints e recarregam a bateria. Se a bateria zera
 
 ## Estilo
 
-Pixel art em 480×270 com escala inteira. Tudo é gerado por código: sprites, cenário, fonte 5×7 com acentos, efeitos sonoros e as duas músicas synthwave.
+Pixel art em 640×360 com escala inteira (blocos de 24 px, na escala do protagonista novo). Os sprites estão em PNG na pasta `sprites/` (veja [sprites/LEIA-ME.md](sprites/LEIA-ME.md) para trocar ou criar arte). Quando um PNG não existe, o jogo usa o desenho gerado por código, que também cuida da fonte 5×7 com acentos, dos efeitos sonoros e das duas músicas synthwave.
 O impacto é feito com hit-stop, tremor de tela, aberração cromática, scanlines e vinheta, rastros de golpe e imagens residuais na esquiva.
 A referência de clima é a de jogos de ação neon noturnos; a arte e o design são próprios.
 
 ## Estrutura
 
 ```
-project.godot            configuração (480x270, pixel perfeito, autoloads Game e Sfx)
+project.godot            configuração (640x360, pixel perfeito, autoloads Game e Sfx)
 scenes/main.tscn         cena principal (título > fase > relatório)
-scripts/core/            Game (estado, missão, impacto, controles), Sfx + Synth (áudio), fonte, paleta, canvas de pixel
-scripts/gfx/             arte procedural: herói (por poses), impressoras/chefe, cenário
+scripts/core/            Game (estado, missão, impacto, controles), Sfx + Synth (áudio), fonte, paleta, canvas de pixel, SpriteLib (lê os PNGs)
+scripts/gfx/             arte procedural (fallback): herói (por poses), impressoras/chefe, cenário
+sprites/                 arte em PNG por personagem/peça (LEIA-ME.md explica como adicionar)
 scripts/actors/          Hero, PrinterEnemy, PaperShot, PrinterBoss, InkDrop
 scripts/level/level.gd   montagem da fase, câmera, checkpoints, servidor, porta e arena
 scripts/ui/hud.gd        HUD, faixas de título, barra do chefe, tela azul, pausa
@@ -90,6 +91,7 @@ godot --headless --path . res://tests/test_runner.tscn
 
 Capturas de tela (abre uma janela e joga sozinho por ~30 s): `res://tools/shots.tscn`.
 Folhas de sprite ampliadas: `-s res://tools/dump_art.gd`.
+Exportar a arte procedural atual para `sprites/` (sobrescreve os PNGs): `-s res://tools/export_sprites.gd`.
 
 ## Próximos passos sugeridos
 
