@@ -84,6 +84,11 @@ func _run() -> void:
 				seq.append(cur)
 		print("   sequência parada: ", " > ".join(seq))
 		check(hero.sprite.animation == "idle_loop" and not seq.slice(seq.find("idle_loop:0")).any(func(s: String) -> bool: return s.begins_with("idle:")), "idle emenda no trecho em loop e não volta à introdução")
+		# ao se mexer e parar de novo, a idle recomeça pela introdução
+		hero.velocity.x = Hero.RUN
+		await wait_until(func() -> bool: return hero.sprite.animation == "run", 30)
+		await wait_until(func() -> bool: return hero.sprite.animation.begins_with("idle"), 120)
+		check(hero.sprite.animation == "idle" and hero.sprite.frame == 0, "depois de se mexer a idle recomeça do 1º quadro")
 
 	print("== combo de notebook")
 	var p0: PrinterEnemy = printers[0]
