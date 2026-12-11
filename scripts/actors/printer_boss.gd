@@ -9,7 +9,7 @@ signal defeated
 
 const MAX_HP := 40
 const BOSS_NAME := "MULTIFUNCIONAL MX-9000"
-const GRAVITY := 950.0
+const GRAVITY := 1425.0
 const ORDER_1 := ["fan", "rain", "charge", "fan", "summon", "charge"]
 const ORDER_2 := ["charge", "fan", "rain", "charge", "summon", "fan", "rain"]
 
@@ -20,7 +20,7 @@ var facing := -1
 var state := "sleep"
 var arena_left := 0.0
 var arena_right := 0.0
-var floor_y := 240.0
+var floor_y := 360.0
 var minions: Array = []
 var _t := 0.0
 var _next := 1.0
@@ -38,14 +38,14 @@ func _ready() -> void:
 	collision_mask = 1
 	var shape := CollisionShape2D.new()
 	var r := RectangleShape2D.new()
-	r.size = Vector2(56, 40)
+	r.size = Vector2(84, 60)
 	shape.shape = r
-	shape.position = Vector2(0, -20)
+	shape.position = Vector2(0, -30)
 	add_child(shape)
 	sprite = AnimatedSprite2D.new()
 	sprite.sprite_frames = PrinterArt.boss_frames()
 	sprite.centered = false
-	sprite.offset = Vector2(-40, -64)
+	sprite.offset = Vector2(-60, -96)
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shaders/flash.gdshader")
 	_mat.set_shader_parameter("flash", 0.0)
@@ -80,7 +80,7 @@ func _hero() -> Hero:
 
 
 func _physics_process(delta: float) -> void:
-	velocity.y = minf(velocity.y + GRAVITY * delta, 500.0)
+	velocity.y = minf(velocity.y + GRAVITY * delta, 750.0)
 	var h := _hero()
 	_t -= delta
 	match state:
@@ -95,16 +95,16 @@ func _physics_process(delta: float) -> void:
 				var dx := h.global_position.x - global_position.x
 				facing = 1 if dx > 0.0 else -1
 				var want := 0.0
-				if absf(dx) > 110.0:
-					want = facing * (28.0 if phase == 1 else 45.0)
-				elif absf(dx) < 60.0:
-					want = -facing * 30.0
-				velocity.x = move_toward(velocity.x, want, 200.0 * delta)
+				if absf(dx) > 165.0:
+					want = facing * (42.0 if phase == 1 else 68.0)
+				elif absf(dx) < 90.0:
+					want = -facing * 45.0
+				velocity.x = move_toward(velocity.x, want, 300.0 * delta)
 			_next -= delta
 			if _next <= 0.0:
 				_choose()
 		"fan_tell":
-			velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
 			_blink(Pal.NEON_C)
 			if _t <= 0.0:
 				_fire_fan(h)
@@ -117,7 +117,7 @@ func _physics_process(delta: float) -> void:
 		"charge_tell":
 			velocity.x = 0.0
 			_blink(Pal.NEON_R)
-			sprite.position.x = randf_range(-1.0, 1.0)
+			sprite.position.x = randf_range(-1.5, 1.5)
 			if _t <= 0.0:
 				sprite.position.x = 0.0
 				state = "charge"
@@ -125,22 +125,22 @@ func _physics_process(delta: float) -> void:
 				Game.shake(3.0, 0.2)
 		"charge":
 			_charge_t += delta
-			velocity.x = facing * (270.0 if phase == 1 else 320.0)
+			velocity.x = facing * (405.0 if phase == 1 else 480.0)
 			if int(_charge_t * 30.0) % 2 == 0:
 				Fx.ghost(sprite, Pal.NEON_R)
-			var hit_wall := is_on_wall() or (facing > 0 and global_position.x > arena_right - 30.0) or (facing < 0 and global_position.x < arena_left + 30.0)
+			var hit_wall := is_on_wall() or (facing > 0 and global_position.x > arena_right - 45.0) or (facing < 0 and global_position.x < arena_left + 45.0)
 			if hit_wall or _charge_t > 2.5:
 				_crash()
 		"stun":
-			velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 			if _t <= 0.0:
 				_to_idle(0.5)
 		"recover":
-			velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
 			if _t <= 0.0:
 				_to_idle(1.0 if phase == 1 else 0.55)
 	move_and_slide()
-	global_position.x = clampf(global_position.x, arena_left + 28.0, arena_right - 28.0) if active else global_position.x
+	global_position.x = clampf(global_position.x, arena_left + 42.0, arena_right - 42.0) if active else global_position.x
 	_touch(h)
 	_animate(delta)
 
@@ -166,7 +166,7 @@ func _choose() -> void:
 			_t = 0.6 if phase == 1 else 0.45
 			_volleys = 1 if phase == 1 else 2
 			Sfx.play("printer_beep", 0.0, 2.0)
-			Fx.word(global_position + Vector2(0, -78), "ATOLAMENTO!", Pal.NEON_Y)
+			Fx.word(global_position + Vector2(0, -117), "ATOLAMENTO!", Pal.NEON_Y)
 		"rain":
 			_rain()
 			_recover(1.5 if phase == 1 else 1.1)
@@ -174,7 +174,7 @@ func _choose() -> void:
 			state = "charge_tell"
 			_t = 0.75 if phase == 1 else 0.55
 			Sfx.play("charge")
-			Fx.word(global_position + Vector2(0, -78), "ALIMENTAÇÃO MANUAL!", Pal.NEON_R)
+			Fx.word(global_position + Vector2(0, -117), "ALIMENTAÇÃO MANUAL!", Pal.NEON_R)
 		"summon":
 			_summon()
 			_recover(0.9)
@@ -186,7 +186,7 @@ func _blink(color: Color) -> void:
 
 
 func _mouth() -> Vector2:
-	return global_position + Vector2(facing * 32, -32)
+	return global_position + Vector2(facing * 48, -48)
 
 
 func _fire_fan(h: Hero) -> void:
@@ -194,7 +194,7 @@ func _fire_fan(h: Hero) -> void:
 	var n := 5 if phase == 1 else 7
 	var base := Vector2(facing, 0)
 	if h:
-		base = (h.global_position + Vector2(0, -10) - _mouth()).normalized()
+		base = (h.global_position + Vector2(0, -22) - _mouth()).normalized()
 		if signf(base.x) != facing:
 			base = Vector2(facing, 0)
 	for i in n:
@@ -212,15 +212,15 @@ func _fire_fan(h: Hero) -> void:
 func _rain() -> void:
 	sprite.play("attack")
 	Sfx.play("roar", 0.1, -6.0)
-	Fx.word(global_position + Vector2(0, -78), "TONER VAZANDO!", Pal.NEON_V)
+	Fx.word(global_position + Vector2(0, -117), "TONER VAZANDO!", Pal.NEON_V)
 	var h := _hero()
 	var n := 6 if phase == 1 else 9
 	var xs: Array = []
 	if h:
 		xs.append(h.global_position.x)
-	var width := arena_right - arena_left - 40.0
+	var width := arena_right - arena_left - 60.0
 	for i in n:
-		xs.append(arena_left + 20.0 + width * (float(i) + randf_range(0.2, 0.8)) / n)
+		xs.append(arena_left + 30.0 + width * (float(i) + randf_range(0.2, 0.8)) / n)
 	for i in xs.size():
 		var d := InkDrop.new()
 		d.position = Vector2(float(xs[i]), 0.0)
@@ -235,15 +235,15 @@ func _summon() -> void:
 	if n <= 0:
 		_rain()
 		return
-	Fx.word(global_position + Vector2(0, -78), "IMPRIMINDO REFORÇOS...", Pal.NEON_O)
+	Fx.word(global_position + Vector2(0, -117), "IMPRIMINDO REFORÇOS...", Pal.NEON_O)
 	Sfx.play("printer_beep", 0.0, 3.0)
 	for i in n:
 		var e := PrinterEnemy.new()
 		e.counts = false
-		e.patrol = 50.0
+		e.patrol = 75.0
 		e.hp = 2
-		e.position = _mouth() + Vector2(facing * (6 + i * 16), 8)
-		e.velocity = Vector2(facing * 120.0, -160.0)
+		e.position = _mouth() + Vector2(facing * (9 + i * 24), 12)
+		e.velocity = Vector2(facing * 180.0, -240.0)
 		e.facing = facing
 		get_parent().add_child(e)
 		minions.append(e)
@@ -253,16 +253,16 @@ func _summon() -> void:
 func _crash() -> void:
 	state = "stun"
 	_t = 1.9 if phase == 1 else 1.5
-	velocity.x = -facing * 80.0
-	velocity.y = -120.0
+	velocity.x = -facing * 120.0
+	velocity.y = -180.0
 	Sfx.play("crash")
 	Game.shake(8.0, 0.35)
 	Game.pulse(6.0)
 	Game.hitstop(0.08)
-	var wall := global_position + Vector2(facing * 30, -30)
+	var wall := global_position + Vector2(facing * 45, -45)
 	Fx.impact(wall, Pal.NEON_Y, true)
 	Fx.paper_bits(wall, 20)
-	Fx.word(global_position + Vector2(0, -78), "PAPEL ATOLADO! (DANO x2)", Pal.NEON_Y)
+	Fx.word(global_position + Vector2(0, -117), "PAPEL ATOLADO! (DANO x2)", Pal.NEON_Y)
 	_mat.set_shader_parameter("flash", 0.0)
 
 
@@ -274,7 +274,7 @@ func _touch(h: Hero) -> void:
 
 
 func hurt_rect() -> Rect2:
-	return Rect2(global_position + Vector2(-30, -48), Vector2(60, 48))
+	return Rect2(global_position + Vector2(-45, -72), Vector2(90, 72))
 
 
 func take_hit(dmg: int, _kb: Vector2, kind: String, _source: Node) -> bool:
@@ -286,7 +286,7 @@ func take_hit(dmg: int, _kb: Vector2, kind: String, _source: Node) -> bool:
 	_mat.set_shader_parameter("flash", 1.0)
 	Game.boss_bar.emit(BOSS_NAME, hp, MAX_HP)
 	if kind == "paper":
-		Fx.word(global_position + Vector2(0, -70), "-%d" % (dmg * mult), Pal.NEON_C)
+		Fx.word(global_position + Vector2(0, -105), "-%d" % (dmg * mult), Pal.NEON_C)
 	if hp <= 0:
 		_die()
 	elif phase == 1 and hp <= MAX_HP / 2:
@@ -313,7 +313,7 @@ func _die() -> void:
 	var tw := create_tween()
 	for i in 9:
 		tw.tween_callback(func() -> void:
-			var at := global_position + Vector2(randf_range(-30, 30), randf_range(-50, -6))
+			var at := global_position + Vector2(randf_range(-45, 45), randf_range(-75, -9))
 			Fx.impact(at, [Pal.NEON_Y, Pal.NEON_P, Pal.NEON_C][i % 3], true)
 			Fx.paper_bits(at, 10)
 			Fx.toner(at, 6)
@@ -321,7 +321,7 @@ func _die() -> void:
 		)
 		tw.tween_interval(0.16)
 	tw.tween_callback(func() -> void:
-		Fx.paper_bits(global_position + Vector2(0, -30), 60)
+		Fx.paper_bits(global_position + Vector2(0, -45), 70)
 		Game.flash_screen(Pal.WHITE, 0.8)
 		Sfx.play("explode")
 		Game.stats["kills"] = int(Game.stats["kills"]) + 1

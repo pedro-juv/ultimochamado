@@ -5,9 +5,9 @@ extends CharacterBody2D
 
 signal died
 
-const GRAVITY := 950.0
-const SPEED := 38.0
-const SIGHT := 210.0
+const GRAVITY := 1425.0
+const SPEED := 57.0
+const SIGHT := 315.0
 const TELEGRAPH := 0.45
 const COOLDOWN := 1.5
 
@@ -30,17 +30,17 @@ func _ready() -> void:
 	add_to_group("hittable")
 	collision_layer = 8
 	collision_mask = 1 | 2
-	floor_snap_length = 4.0
+	floor_snap_length = 6.0
 	var shape := CollisionShape2D.new()
 	var r := RectangleShape2D.new()
-	r.size = Vector2(20, 14)
+	r.size = Vector2(30, 21)
 	shape.shape = r
-	shape.position = Vector2(0, -7)
+	shape.position = Vector2(0, -10.5)
 	add_child(shape)
 	sprite = AnimatedSprite2D.new()
 	sprite.sprite_frames = PrinterArt.small_frames()
 	sprite.centered = false
-	sprite.offset = Vector2(-16, -26)
+	sprite.offset = Vector2(-24, -39)
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shaders/flash.gdshader")
 	_mat.set_shader_parameter("flash", 0.0)
@@ -59,7 +59,7 @@ func _hero() -> Hero:
 
 
 func _physics_process(delta: float) -> void:
-	velocity.y = minf(velocity.y + GRAVITY * delta, 400.0)
+	velocity.y = minf(velocity.y + GRAVITY * delta, 600.0)
 	var h := _hero()
 	match state:
 		S.PATROL:
@@ -96,7 +96,7 @@ func _physics_process(delta: float) -> void:
 				state = S.PATROL
 				_cd = COOLDOWN + randf() * 0.7
 		S.STAGGER:
-			velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 			_t -= delta
 			if _t <= 0.0:
 				state = S.PATROL
@@ -110,20 +110,20 @@ func _physics_process(delta: float) -> void:
 
 func _sees(h: Hero) -> bool:
 	var d := h.global_position - global_position
-	return absf(d.x) < SIGHT and absf(d.y) < 100.0 and absf(d.x) > 6.0
+	return absf(d.x) < SIGHT and absf(d.y) < 150.0 and absf(d.x) > 9.0
 
 
 func _ground_ahead() -> bool:
-	var from := global_position + Vector2(facing * 12, -4)
-	var q := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, 14), 1 | 2)
+	var from := global_position + Vector2(facing * 18, -6)
+	var q := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, 21), 1 | 2)
 	return not get_world_2d().direct_space_state.intersect_ray(q).is_empty()
 
 
 func _fire(h: Hero) -> void:
-	var mouth := global_position + Vector2(facing * 14, -11)
+	var mouth := global_position + Vector2(facing * 21, -16)
 	var dir := Vector2(facing, 0)
 	if h:
-		dir = (h.global_position + Vector2(0, -11) - mouth).normalized()
+		dir = (h.global_position + Vector2(0, -22) - mouth).normalized()
 		if signf(dir.x) != facing:
 			dir = Vector2(facing, 0)
 		# limita o ângulo para não atirar "para trás"
@@ -146,7 +146,7 @@ func _touch(h: Hero) -> void:
 
 
 func hurt_rect() -> Rect2:
-	return Rect2(global_position + Vector2(-11, -18), Vector2(22, 18))
+	return Rect2(global_position + Vector2(-16, -27), Vector2(33, 27))
 
 
 func take_hit(dmg: int, kb: Vector2, _kind: String, _source: Node) -> bool:
@@ -155,13 +155,13 @@ func take_hit(dmg: int, kb: Vector2, _kind: String, _source: Node) -> bool:
 	hp -= dmg
 	_mat.set_shader_parameter("flash_color", Pal.WHITE)
 	_mat.set_shader_parameter("flash", 1.0)
-	Fx.paper_bits(global_position + Vector2(0, -12), 4)
+	Fx.paper_bits(global_position + Vector2(0, -18), 5)
 	if hp <= 0:
 		_die(kb)
 		return true
 	state = S.STAGGER
 	_t = 0.32
-	velocity = Vector2(kb.x * 0.7, minf(kb.y * 0.5, -60.0))
+	velocity = Vector2(kb.x * 0.7, minf(kb.y * 0.5, -90.0))
 	if kb.x != 0.0:
 		facing = -int(signf(kb.x))
 	return true
@@ -171,12 +171,12 @@ func _die(kb: Vector2) -> void:
 	state = S.DEAD
 	remove_from_group("hittable")
 	remove_from_group("enemy")
-	velocity = Vector2(kb.x * 0.6, -150.0)
+	velocity = Vector2(kb.x * 0.6, -225.0)
 	Sfx.play("printer_die", 0.05)
 	Game.shake(4.0, 0.2)
-	Fx.paper_bits(global_position + Vector2(0, -12), 22)
-	Fx.toner(global_position + Vector2(0, -10), 14)
-	Fx.word(global_position + Vector2(0, -34), "OFFLINE", Pal.NEON_G)
+	Fx.paper_bits(global_position + Vector2(0, -18), 26)
+	Fx.toner(global_position + Vector2(0, -15), 16)
+	Fx.word(global_position + Vector2(0, -51), "OFFLINE", Pal.NEON_G)
 	if counts:
 		Game.printer_down()
 	else:

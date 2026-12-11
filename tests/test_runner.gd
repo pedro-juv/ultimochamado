@@ -38,16 +38,20 @@ func wait_until(cond: Callable, max_frames: int) -> bool:
 
 func _run() -> void:
 	print("== arte")
-	var hf := HeroArt.frames()
-	for a: String in ["idle", "run", "jump", "fall", "dash", "hurt", "atk1", "atk2", "atk3", "air"]:
-		check(hf.has_animation(a), "herói tem animação " + a)
-	check(hf.get_frame_count("atk1") == 5 and hf.get_frame_count("atk2") == 5 and hf.get_frame_count("atk3") == 5, "3 golpes com 5 quadros cada")
-	check(hf.get_frame_count("run") == 8, "corrida com 8 quadros")
+	var hf := ProtagonistArt.frames()
+	for a: String in ["idle", "run", "jump", "fall", "dash", "hurt", "hurt_air", "dead", "atk1", "atk2", "atk3", "air"]:
+		check(hf.has_animation(a) and hf.get_frame_count(a) > 0, "protagonista tem animação " + a)
+	check(hf.get_frame_count("atk1") >= 3 and hf.get_frame_count("atk2") >= 3 and hf.get_frame_count("atk3") >= 3, "3 golpes com 3+ quadros cada")
 	var img := hf.get_frame_texture("idle", 0).get_image()
-	check(img.get_pixel(24, 30).a > 0.0 or img.get_pixel(25, 30).a > 0.0, "herói desenhado no canvas")
+	var anc: Array = ProtagonistArt.info()["ancora"]
+	check(img.get_size() == Vector2i(ProtagonistArt.info()["tamanho"][0], ProtagonistArt.info()["tamanho"][1]), "quadros no tamanho do info.json")
+	check(img.get_pixel(int(anc[0]), int(anc[1]) - 20).a > 0.0, "protagonista desenhado sobre a âncora")
 	check(PrinterArt.small_frames().has_animation("shoot"), "impressora tem animação de tiro")
 	check(PrinterArt.boss_frames().get_frame_count("charge") == 2, "chefe tem animação de investida")
 	check(PixelFont.width("AÇÃO") == 4 * PixelFont.ADV - 1 or PixelFont.width("AÇÃO") > 0, "fonte com acentos")
+	check(SpriteLib.image("paper/paper") != null, "sprites/ tem o papel exportado")
+	check(SpriteLib.anim_images("protagonista", "atk3").size() == int(ProtagonistArt.info()["animacoes"]["atk3"]["quadros"]), "sprites/protagonista/atk3 confere com o info.json")
+	check(SpriteLib.anim_images("boss", "charge").size() == 2, "sprites/boss/charge tem 2 quadros")
 
 	print("== áudio")
 	check(Sfx.sounds.size() >= 25, "efeitos sintetizados: %d" % Sfx.sounds.size())
@@ -65,13 +69,33 @@ func _run() -> void:
 	check(level.is_solid(10, Level.FLOOR_ROW) and not level.is_solid(32, Level.FLOOR_ROW), "piso e vão no piso")
 	await frames(20)
 	check(hero.is_on_floor(), "herói pousa no chão")
+	var isf := hero.sprite.sprite_frames
+	var idle_ms := 0.0
+	for i in isf.get_frame_count("idle"):
+		idle_ms += isf.get_frame_duration("idle", i) / isf.get_animation_speed("idle") * 1000.0
+	print("   idle: %d quadros, ciclo de %d ms" % [isf.get_frame_count("idle"), roundi(idle_ms)])
+	if hero.sprite.sprite_frames.has_animation("idle_loop"):
+		# idle com introdução: toca "idle" uma vez e depois fica só em "idle_loop"
+		var seq: Array[String] = []
+		for i in 240:
+			await get_tree().physics_frame
+			var cur := "%s:%d" % [hero.sprite.animation, hero.sprite.frame]
+			if seq.is_empty() or seq[-1] != cur:
+				seq.append(cur)
+		print("   sequência parada: ", " > ".join(seq))
+		check(hero.sprite.animation == "idle_loop" and not seq.slice(seq.find("idle_loop:0")).any(func(s: String) -> bool: return s.begins_with("idle:")), "idle emenda no trecho em loop e não volta à introdução")
+		# ao se mexer e parar de novo, a idle recomeça pela introdução
+		hero.velocity.x = Hero.RUN
+		await wait_until(func() -> bool: return hero.sprite.animation == "run", 30)
+		await wait_until(func() -> bool: return hero.sprite.animation.begins_with("idle"), 120)
+		check(hero.sprite.animation == "idle" and hero.sprite.frame == 0, "depois de se mexer a idle recomeça do 1º quadro")
 
 	print("== combo de notebook")
 	var p0: PrinterEnemy = printers[0]
 	p0.patrol = 0.0
 	p0.set_physics_process(true)
 	hero._inv = 999.0
-	hero.global_position = p0.global_position + Vector2(-16, 0)
+	hero.global_position = p0.global_position + Vector2(-24, 0)
 	hero.facing = 1
 	await frames(2)
 	hero.start_attack("atk1")
@@ -99,17 +123,17 @@ func _run() -> void:
 	hero.start_dash()
 	check(hero.is_invulnerable(), "esquiva deixa invencível")
 	await frames(12)
-	check(absf(hero.global_position.x - x0) > 30.0, "esquiva desloca o herói")
+	check(absf(hero.global_position.x - x0) > 45.0, "esquiva desloca o herói")
 	hero._inv = 999.0
 
 	print("== rebater papel")
 	var p1: PrinterEnemy = _printers()[0]
-	hero.global_position = p1.global_position + Vector2(-60, 0)
+	hero.global_position = p1.global_position + Vector2(-90, 0)
 	if not p1.is_on_floor():
 		hero.global_position.y = Level.FLOOR_ROW * Level.T
 	await frames(10)
 	var paper := PaperShot.new()
-	paper.position = hero.global_position + Vector2(18, -12)
+	paper.position = hero.global_position + Vector2(27, -25)
 	paper.velocity = Vector2(-PaperShot.SPEED, 0)
 	paper.shooter = p1
 	level.add_child(paper)
@@ -140,7 +164,7 @@ func _run() -> void:
 	for i in 6:
 		hero._inv = 0.0
 		hero.state = Hero.S.NORMAL if not hero.is_dead() else hero.state
-		hero.hurt(1, hero.global_position.x + 10)
+		hero.hurt(1, hero.global_position.x + 15)
 	check(hero.is_dead() and int(Game.stats["deaths"]) == 1, "herói morre com bateria zerada")
 	var back := await wait_until(func() -> bool: return not hero.is_dead(), 400)
 	check(back and hero.hp == Hero.MAX_HP, "herói renasce no checkpoint com bateria cheia")

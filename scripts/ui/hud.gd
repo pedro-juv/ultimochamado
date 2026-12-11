@@ -3,8 +3,8 @@ extends CanvasLayer
 ## HUD em pixel art: bateria (vida), combo, painel do chamado, avisos, faixa de título,
 ## barra do chefe, tela azul (morte) e pausa.
 
-const W := 480
-const H := 270
+const W := 640
+const H := 360
 
 var hp := Hero.MAX_HP
 var max_hp := Hero.MAX_HP
@@ -101,8 +101,8 @@ func _draw_hud() -> void:
 	_draw_banner()
 	if get_tree().paused:
 		_c.draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 0.6))
-		_txt("PAUSADO", Vector2(W / 2.0, 110), Pal.NEON_C, 3, 1)
-		_txt("ESC: VOLTAR AO JOGO", Vector2(W / 2.0, 146), Pal.WHITE, 1, 1)
+		_txt("PAUSADO", Vector2(W / 2.0, 146), Pal.NEON_C, 4, 1)
+		_txt("ESC: VOLTAR AO JOGO", Vector2(W / 2.0, 190), Pal.WHITE, 1, 1)
 
 
 func _draw_battery() -> void:
@@ -165,7 +165,7 @@ func _draw_ticket() -> void:
 func _draw_boss() -> void:
 	if _boss.is_empty() or int(_boss["hp"]) <= 0 and float(_boss["shown"]) <= 0.01:
 		return
-	var w := 260.0
+	var w := 340.0
 	var x := (W - w) / 2.0
 	var y := H - 22.0
 	var mx := float(_boss["max"])
@@ -213,7 +213,7 @@ func _draw_banner() -> void:
 	var col: Color = _banner["color"]
 	var open := clampf((2.8 - t) / 0.2, 0.0, 1.0)
 	var bh := 46.0 * open
-	var y := 84.0
+	var y := 118.0
 	_c.draw_rect(Rect2(0, y + 23 - bh / 2.0, W, bh), Color(0.02, 0.01, 0.05, 0.85 * a))
 	_c.draw_rect(Rect2(0, y + 23 - bh / 2.0, W, 1), Color(col, a))
 	_c.draw_rect(Rect2(0, y + 22 + bh / 2.0, W, 1), Color(col, a))
@@ -226,14 +226,14 @@ func _draw_banner() -> void:
 
 func _draw_bsod() -> void:
 	_c.draw_rect(Rect2(0, 0, W, H), Color("1f5fd0"))
-	PixelFont.draw(_c, ":(", Vector2(40, 40), Pal.WHITE, 5)
-	_txt("SEU TÉCNICO TRAVOU E PRECISA SER REINICIADO.", Vector2(40, 100), Pal.WHITE)
-	_txt("ESTAMOS COLETANDO INFORMAÇÕES SOBRE O ERRO.", Vector2(40, 112), Pal.WHITE)
+	PixelFont.draw(_c, ":(", Vector2(40, 48), Pal.WHITE, 8)
+	_txt("SEU TÉCNICO TRAVOU E PRECISA SER REINICIADO.", Vector2(40, 128), Pal.WHITE)
+	_txt("ESTAMOS COLETANDO INFORMAÇÕES SOBRE O ERRO.", Vector2(40, 142), Pal.WHITE)
 	var pct := mini(int(_bsod_t / 2.0 * 100.0), 100)
-	_txt("%d%% CONCLUÍDO" % pct, Vector2(40, 134), Pal.WHITE)
-	_txt("CÓDIGO DE PARADA: IMPRESSORA_FORA_DE_CONTROLE", Vector2(40, 214), Color(1, 1, 1, 0.8))
-	_txt("DICA: A ESQUIVA (SHIFT) DEIXA VOCÊ INVENCÍVEL.", Vector2(40, 226), Color(1, 1, 1, 0.8))
+	_txt("%d%% CONCLUÍDO" % pct, Vector2(40, 166), Pal.WHITE)
+	_txt("CÓDIGO DE PARADA: IMPRESSORA_FORA_DE_CONTROLE", Vector2(40, H - 52), Color(1, 1, 1, 0.8))
+	_txt("DICA: A ESQUIVA (SHIFT) DEIXA VOCÊ INVENCÍVEL.", Vector2(40, H - 40), Color(1, 1, 1, 0.8))
 	# "QR code" de mentira
 	for i in 49:
 		if (i * 7 + i / 7) % 3 != 0:
-			_c.draw_rect(Rect2(40 + (i % 7) * 4, 160 + (i / 7) * 4, 4, 4), Pal.WHITE)
+			_c.draw_rect(Rect2(40 + (i % 7) * 6, 196 + (i / 7) * 6, 6, 6), Pal.WHITE)

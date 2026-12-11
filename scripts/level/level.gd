@@ -2,11 +2,11 @@ class_name Level
 extends Node2D
 ## Fase 1 (protótipo): "CHAMADO #0001: A IMPRESSORA POSSUÍDA".
 ## Escritório à noite > sala do servidor > sala de impressão (arena do chefe).
-## O mapa é montado em código, numa grade de 112 x 18 blocos de 16 px.
+## O mapa é montado em código, numa grade de 112 x 18 blocos de 24 px (tela de 640x360).
 
 signal bsod(on: bool)
 
-const T := 16
+const T := 24
 const COLS := 112
 const ROWS := 18
 const FLOOR_ROW := 15
@@ -41,7 +41,7 @@ var _rack: Sprite2D
 var _coffee_used: Dictionary = {}
 var _tick := 0.0
 var _respawning := false
-var _view := Vector2(480, 270)
+var _view := Vector2(640, 360)
 
 
 func _ready() -> void:
@@ -139,7 +139,7 @@ func _build_grid() -> void:
 func _build_backgrounds() -> void:
 	var far := Parallax2D.new()
 	far.scroll_scale = Vector2(0.12, 1.0)
-	far.repeat_size = Vector2(480, 0)
+	far.repeat_size = Vector2(WorldArt.SW, 0)
 	far.repeat_times = 3
 	far.z_index = -30
 	var city := Sprite2D.new()
@@ -151,13 +151,13 @@ func _build_backgrounds() -> void:
 	add_child(far)
 	var mid := Parallax2D.new()
 	mid.scroll_scale = Vector2(0.45, 1.0)
-	mid.repeat_size = Vector2(480, 0)
+	mid.repeat_size = Vector2(WorldArt.SW, 0)
 	mid.repeat_times = 3
 	mid.z_index = -20
 	var wall := Sprite2D.new()
 	wall.texture = ImageTexture.create_from_image(WorldArt.office_wall())
 	wall.centered = false
-	wall.position.y = 18
+	wall.position.y = 27
 	mid.add_child(wall)
 	add_child(mid)
 
@@ -185,13 +185,13 @@ func _build_tiles() -> void:
 	for d: Array in DESKS:
 		for c in range(int(d[0]), int(d[1]) + 1):
 			var desk := WorldArt.desk(c == d[0], c == d[1])
-			img.blend_rect(desk, Rect2i(0, 0, T, 6), Vector2i(c * T, int(d[2]) * T))
-		var leg_top := int(d[2]) * T + 6
+			img.blend_rect(desk, Rect2i(0, 0, T, 9), Vector2i(c * T, int(d[2]) * T))
+		var leg_top := int(d[2]) * T + 9
 		var bottom := leg_top
 		while bottom < ROWS * T and not is_solid(int(d[0]), bottom / T):
 			bottom += 1
-		for lx: int in [int(d[0]) * T + 2, (int(d[1]) + 1) * T - 4]:
-			img.fill_rect(Rect2i(lx, leg_top, 2, bottom - leg_top), Color("2a2548"))
+		for lx: int in [int(d[0]) * T + 3, (int(d[1]) + 1) * T - 6]:
+			img.fill_rect(Rect2i(lx, leg_top, 3, bottom - leg_top), Color("2a2548"))
 			img.fill_rect(Rect2i(lx, leg_top, 1, bottom - leg_top), Color("3b3566"))
 	var s := Sprite2D.new()
 	s.texture = ImageTexture.create_from_image(img)
@@ -244,24 +244,47 @@ func _prop(kind: String, at: Vector2, v: int = 0, z: int = -4) -> Sprite2D:
 	return s
 
 
+## Objeto pendurado: `at` é o ponto de cima, no centro.
+func _prop_top(kind: String, at: Vector2, z: int = -4) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = ImageTexture.create_from_image(WorldArt.prop(kind))
+	s.centered = false
+	s.position = (at - Vector2(s.texture.get_width() / 2.0, 0)).round()
+	s.z_index = z
+	add_child(s)
+	return s
+
+
 func _build_props() -> void:
 	var fy := FLOOR_ROW * T
+	# luminárias no teto, com cone de luz (teto normal na linha 1, rebaixado no servidor)
+	for col: int in [6, 16, 27, 39, 50, 84, 95, 106]:
+		_prop_top("light_cone", Vector2(col * T, 2 * T + 42), -7)
+		_prop_top("lamp", Vector2(col * T, 2 * T), -4)
+	for col: int in [63, 70]:
+		_prop_top("light_cone", Vector2(col * T, 6 * T + 11), -7)
+		_prop_top("lamp_short", Vector2(col * T, 6 * T), -4)
 	for d: Array in DESKS:
 		if int(d[1]) - int(d[0]) >= 3:
-			_prop("monitor", Vector2(int(d[0]) * T + 14, int(d[2]) * T), int(d[0]))
+			_prop("monitor", Vector2(int(d[0]) * T + 21, int(d[2]) * T), int(d[0]))
 	_prop("plant", Vector2(9 * T, fy))
 	_prop("cooler", Vector2(14 * T, fy))
+	_prop("chair", Vector2(12 * T, fy))
+	_prop("bin", Vector2(17 * T, fy))
+	_prop("chair", Vector2(24 * T, fy))
 	_prop("cabinet", Vector2(28 * T, fy))
 	_prop("plant", Vector2(36 * T, fy))
-	_prop("cabinet", Vector2(58 * T + 4, fy))
+	_prop("bin", Vector2(40 * T, fy))
+	_prop("cabinet", Vector2(58 * T + 6, fy))
 	_prop("plant", Vector2(84 * T, fy))
+	_prop("bin", Vector2(88 * T, fy))
 	_prop("cabinet", Vector2(108 * T, fy))
 	for i in 4:
 		_prop("rack", Vector2((61 + i * 3) * T, fy), i, -6)
-	_rack = _prop("rack", Vector2(SERVER_COL * T + 8, fy), 7, -3)
+	_rack = _prop("rack", Vector2(SERVER_COL * T + 12, fy), 7, -3)
 	_rack.modulate = Color(1.0, 0.45, 0.45)
 	for c: int in COFFEE:
-		_prop("coffee", Vector2(c * T + 8, fy))
+		_prop("coffee", Vector2(c * T + 12, fy))
 	# fios no vão do piso
 	var wires := Wires.new()
 	wires.position = Vector2(PIT.x * T, FLOOR_ROW * T)
@@ -279,14 +302,14 @@ func _sign(text: String, at: Vector2, color: Color, s: int = 1) -> PixelLabel:
 
 
 func _build_signs() -> void:
-	_sign("A/D: MOVER   ESPAÇO: PULAR", Vector2(8 * T, 120), Pal.NEON_C)
-	_sign("J: BATER COM O NOTEBOOK", Vector2(17 * T, 104), Pal.NEON_P)
-	_sign("J J J = CTRL > ALT > DEL", Vector2(17 * T, 116), Pal.NEON_Y)
-	_sign("SHIFT: ESQUIVA (INVENCÍVEL)", Vector2(32 * T, 120), Pal.NEON_C)
-	_sign("REBATA O PAPEL COM UM GOLPE!", Vector2(41 * T, 92), Pal.NEON_G)
-	_sign("SALA DO SERVIDOR", Vector2(68 * T, 104), Pal.NEON_V)
-	_sign("SALA DE IMPRESSÃO", Vector2(DOOR_COL * T + 8, 82), Pal.NEON_R)
-	_sign("SEGURE BAIXO + PULO: DESCER DA MESA", Vector2(45 * T, 52), Color(Pal.GREY, 0.9))
+	_sign("A/D: MOVER   ESPAÇO: PULAR", Vector2(8 * T, 176), Pal.NEON_C)
+	_sign("J: BATER COM O NOTEBOOK", Vector2(17 * T, 150), Pal.NEON_P)
+	_sign("J J J = CTRL > ALT > DEL", Vector2(17 * T, 166), Pal.NEON_Y)
+	_sign("SHIFT: ESQUIVA (INVENCÍVEL)", Vector2(32 * T, 176), Pal.NEON_C)
+	_sign("REBATA O PAPEL COM UM GOLPE!", Vector2(41 * T, 136), Pal.NEON_G)
+	_sign("SALA DO SERVIDOR", Vector2(67 * T, 164), Pal.NEON_V, 2)
+	_sign("SALA DE IMPRESSÃO", Vector2(DOOR_COL * T - 40, 112), Pal.NEON_R, 2)
+	_sign("SEGURE BAIXO + PULO: DESCER DA MESA", Vector2(45 * T, 76), Color(Pal.GREY, 0.9))
 
 
 # ------------------------------------------------------------------ porta e barreira
@@ -348,7 +371,7 @@ func _process(delta: float) -> void:
 		return
 	if hero.is_on_floor() and (hero.global_position.x < (PIT.x - 2) * T or hero.global_position.x > (PIT.y + 2) * T):
 		_safe = hero.global_position
-	if hero.global_position.y > ROWS * T + 24:
+	if hero.global_position.y > ROWS * T + 36:
 		hero.fall_out(_safe + Vector2(0, -2))
 		Game.toast.emit("CUIDADO COM O VÃO DO PISO!", Pal.NEON_O)
 	_check_coffee()
@@ -361,13 +384,13 @@ func _process(delta: float) -> void:
 func _check_coffee() -> void:
 	for c: int in COFFEE:
 		var at := _cell(c, FLOOR_ROW)
-		if absf(hero.global_position.x - at.x) < 14.0 and absf(hero.global_position.y - at.y) < 4.0:
+		if absf(hero.global_position.x - at.x) < 21.0 and absf(hero.global_position.y - at.y) < 6.0:
 			if not _coffee_used.has(c):
 				_coffee_used[c] = true
 				checkpoint = at
 				hero.heal_full()
 				Sfx.play("checkpoint")
-				Fx.ring(at + Vector2(0, -14), Pal.NEON_O)
+				Fx.ring(at + Vector2(0, -21), Pal.NEON_O)
 				Game.toast.emit("CAFEZINHO! BATERIA 100% (CHECKPOINT)", Pal.NEON_O)
 
 
@@ -375,7 +398,7 @@ func _check_server(delta: float) -> void:
 	if bool(Game.mission["server"]):
 		return
 	var at := _cell(SERVER_COL, FLOOR_ROW)
-	var near := absf(hero.global_position.x - at.x) < 22.0 and absf(hero.global_position.y - at.y) < 6.0
+	var near := absf(hero.global_position.x - at.x) < 33.0 and absf(hero.global_position.y - at.y) < 9.0
 	if not near:
 		server_progress = maxf(server_progress - delta * 2.0, 0.0)
 		return
@@ -393,14 +416,14 @@ func hold_server(delta: float) -> void:
 	if server_progress >= 1.0:
 		server_progress = 1.0
 		_rack.modulate = Color.WHITE
-		Fx.ring(_rack.position + Vector2(11, 22), Pal.NEON_G)
+		Fx.ring(_rack.position + Vector2(17, 33), Pal.NEON_G)
 		Game.server_done()
 
 
 func _check_door() -> void:
 	if door_open:
 		return
-	if absf(hero.global_position.x - DOOR_COL * T) < 30.0:
+	if absf(hero.global_position.x - DOOR_COL * T) < 45.0:
 		Game.prompt = "ACESSO NEGADO: FECHE O CHAMADO PRIMEIRO"
 
 
@@ -440,7 +463,7 @@ func _on_player_died() -> void:
 func _cam_target() -> Vector2:
 	if hero == null:
 		return _view / 2.0
-	var look := Vector2(hero.facing * 40.0, -36.0)
+	var look := Vector2(hero.facing * 60.0, -54.0)
 	return hero.global_position + look
 
 
@@ -469,58 +492,61 @@ class Rain extends Node2D:
 	var drops: Array = []
 
 	func _ready() -> void:
-		for i in 70:
-			drops.append(Vector2(randf() * 480.0, randf() * 270.0))
+		for i in 110:
+			drops.append(Vector2(randf() * 640.0, randf() * 360.0))
 
 	func _process(delta: float) -> void:
 		for i in drops.size():
 			var d: Vector2 = drops[i]
-			d += Vector2(-40.0, 260.0) * delta
-			if d.y > 270.0:
-				d = Vector2(randf() * 520.0, -6.0)
+			d += Vector2(-60.0, 390.0) * delta
+			if d.y > 360.0:
+				d = Vector2(randf() * 700.0, -8.0)
 			drops[i] = d
 		queue_redraw()
 
 	func _draw() -> void:
 		for d: Vector2 in drops:
-			draw_line(d.round(), (d + Vector2(-1, 5)).round(), Color(0.6, 0.7, 1.0, 0.25), 1.0)
+			draw_line(d.round(), (d + Vector2(-1, 7)).round(), Color(0.6, 0.7, 1.0, 0.25), 1.0)
 
 
 class Wires extends Node2D:
-	var width := 80.0
+	var width := 120.0
 
 	func _draw() -> void:
-		draw_rect(Rect2(0, 0, width, 60), Color("07060d"))
-		for i in 4:
-			var col: Color = [Pal.NEON_P, Pal.NEON_C, Pal.NEON_Y, Pal.NEON_G][i]
+		draw_rect(Rect2(0, 0, width, 90), Color("07060d"))
+		for i in 5:
+			var col: Color = [Pal.NEON_P, Pal.NEON_C, Pal.NEON_Y, Pal.NEON_G, Pal.NEON_V][i]
 			var pts := PackedVector2Array()
 			for x in range(0, int(width) + 1, 4):
-				pts.append(Vector2(x, 26 + i * 6 + sin(x * 0.12 + i) * 4.0).round())
-			draw_polyline(pts, Color(col, 0.45), 1.0)
-		for x in range(4, int(width), 10):
-			draw_rect(Rect2(x, 2, 2, 2), Color(Pal.NEON_R, 0.7))
+				pts.append(Vector2(x, 34 + i * 8 + sin(x * 0.09 + i) * 6.0).round())
+			draw_polyline(pts, Color(col, 0.45), 2.0)
+		for x in range(6, int(width), 14):
+			draw_rect(Rect2(x, 3, 3, 3), Color(Pal.NEON_R, 0.7))
 
 
 class DoorVis extends Node2D:
+	const H := 216.0   # 9 blocos
 	var open := false
 	var lift := 0.0
 
 	func _process(delta: float) -> void:
-		if open and lift < 140.0:
-			lift = minf(lift + 160.0 * delta, 140.0)
+		if open and lift < H - 6.0:
+			lift = minf(lift + 240.0 * delta, H - 6.0)
 			queue_redraw()
 
 	func _draw() -> void:
-		var h := 144.0 - lift
+		var h := H - lift
 		if h > 0.0:
-			draw_rect(Rect2(1, 0, 14, h), Color("232041"))
-			draw_rect(Rect2(3, 0, 10, h), Color(0.4, 0.55, 0.9, 0.35))
-			for y in range(6, int(h), 12):
-				draw_rect(Rect2(3, y, 10, 1), Color(1, 1, 1, 0.12))
-			draw_rect(Rect2(1, h - 2, 14, 2), Color("0d0a1c"))
+			draw_rect(Rect2(1, 0, 22, h), Color("232041"))
+			draw_rect(Rect2(4, 0, 16, h), Color(0.4, 0.55, 0.9, 0.35))
+			draw_rect(Rect2(4, 0, 2, h), Color(1, 1, 1, 0.1))
+			for y in range(9, int(h), 18):
+				draw_rect(Rect2(4, y, 16, 1), Color(1, 1, 1, 0.12))
+			draw_rect(Rect2(1, h - 3, 22, 3), Color("0d0a1c"))
+			draw_rect(Rect2(8, h - 12, 8, 2), Color(Pal.NEON_R if not open else Pal.NEON_G, 0.6))
 		var led := Pal.NEON_G if open else Pal.NEON_R
-		draw_rect(Rect2(4, -10, 8, 4), Color("0d0a1c"))
-		draw_rect(Rect2(5, -9, 6, 2), led)
+		draw_rect(Rect2(5, -15, 14, 6), Color("0d0a1c"))
+		draw_rect(Rect2(6, -14, 12, 4), led)
 
 
 class BarrierVis extends Node2D:
@@ -532,8 +558,8 @@ class BarrierVis extends Node2D:
 
 	func _draw() -> void:
 		for i in 3:
-			var x := 4.0 + i * 4.0
+			var x := 6.0 + i * 6.0
 			var a := 0.5 + 0.4 * sin(t * 18.0 + i * 2.0)
-			draw_rect(Rect2(x, 0, 1, 208), Color(Pal.NEON_R, a))
-		for y in range(0, 208, 26):
-			draw_rect(Rect2(2, y + fmod(t * 60.0, 26.0), 12, 1), Color(Pal.NEON_R, 0.5))
+			draw_rect(Rect2(x, 0, 2, 312), Color(Pal.NEON_R, a))
+		for y in range(0, 312, 39):
+			draw_rect(Rect2(3, y + fmod(t * 90.0, 39.0), 18, 2), Color(Pal.NEON_R, 0.5))

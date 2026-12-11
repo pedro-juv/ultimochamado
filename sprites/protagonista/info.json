@@ -1,0 +1,82 @@
+{
+  "ancora": [
+    132,
+    81
+  ],
+  "tamanho": [
+    264,
+    83
+  ],
+  "escala": 0.6744,
+  "animacoes": {
+    "idle": {
+      "fps": 5,
+      "repete": true,
+      "quadros": 7,
+      "duracoes_ms": [
+        260,
+        240,
+        200,
+        180,
+        180,
+        200,
+        240
+      ]
+    },
+    "run": {
+      "fps": 14,
+      "repete": true,
+      "quadros": 7
+    },
+    "jump": {
+      "fps": 10,
+      "repete": false,
+      "quadros": 2
+    },
+    "fall": {
+      "fps": 8,
+      "repete": false,
+      "quadros": 2
+    },
+    "dash": {
+      "fps": 16,
+      "repete": true,
+      "quadros": 2
+    },
+    "hurt": {
+      "fps": 10,
+      "repete": false,
+      "quadros": 3
+    },
+    "hurt_air": {
+      "fps": 8,
+      "repete": false,
+      "quadros": 2
+    },
+    "dead": {
+      "fps": 6,
+      "repete": false,
+      "quadros": 3
+    },
+    "atk1": {
+      "fps": 1,
+      "repete": false,
+      "quadros": 3
+    },
+    "atk2": {
+      "fps": 1,
+      "repete": false,
+      "quadros": 3
+    },
+    "atk3": {
+      "fps": 1,
+      "repete": false,
+      "quadros": 3
+    },
+    "air": {
+      "fps": 1,
+      "repete": false,
+      "quadros": 3
+    }
+  }
+}
