@@ -69,6 +69,11 @@ func _run() -> void:
 	check(level.is_solid(10, Level.FLOOR_ROW) and not level.is_solid(32, Level.FLOOR_ROW), "piso e vão no piso")
 	await frames(20)
 	check(hero.is_on_floor(), "herói pousa no chão")
+	var isf := hero.sprite.sprite_frames
+	var idle_ms := 0.0
+	for i in isf.get_frame_count("idle"):
+		idle_ms += isf.get_frame_duration("idle", i) / isf.get_animation_speed("idle") * 1000.0
+	print("   idle: %d quadros, ciclo de %d ms" % [isf.get_frame_count("idle"), roundi(idle_ms)])
 	if hero.sprite.sprite_frames.has_animation("idle_loop"):
 		# idle com introdução: toca "idle" uma vez e depois fica só em "idle_loop"
 		var seq: Array[String] = []

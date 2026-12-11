@@ -5,6 +5,7 @@ extends RefCounted
 ## info.json traz a âncora (pés), o tamanho do quadro e o fps/repetição de cada animação.
 ## Animação com "loop_desde": N vira duas: <anim> (quadros 0..N-1, toca uma vez) e <anim>_loop
 ## (quadros N.., repete, fps "fps_loop"). O Hero toca a primeira e emenda na segunda.
+## "duracoes_ms": [..] dá o tempo de cada quadro (ex.: copiado de um GIF) no lugar do fps.
 
 const DIR := "res://sprites/protagonista/"
 
@@ -52,17 +53,20 @@ static func _set_anim(sf: SpriteFrames, anim: String, spec: Dictionary, imgs: Ar
 	var split := int(spec.get("loop_desde", 0))
 	if split <= 0 or split >= imgs.size():
 		split = imgs.size()
+	# com tempo por quadro: 100 "quadros por segundo" e cada quadro dura ms/10 unidades
+	var durs: Array = spec.get("duracoes_ms", [])
+	var timed := durs.size() == imgs.size()
 	sf.add_animation(anim)
-	sf.set_animation_speed(anim, float(spec["fps"]))
+	sf.set_animation_speed(anim, 100.0 if timed else float(spec["fps"]))
 	sf.set_animation_loop(anim, bool(spec["repete"]) and split == imgs.size())
 	for i in split:
-		sf.add_frame(anim, ImageTexture.create_from_image(imgs[i]))
+		sf.add_frame(anim, ImageTexture.create_from_image(imgs[i]), float(durs[i]) / 10.0 if timed else 1.0)
 	if split < imgs.size():
 		sf.add_animation(loop_name)
-		sf.set_animation_speed(loop_name, float(spec.get("fps_loop", spec["fps"])))
+		sf.set_animation_speed(loop_name, 100.0 if timed else float(spec.get("fps_loop", spec["fps"])))
 		sf.set_animation_loop(loop_name, true)
 		for i in range(split, imgs.size()):
-			sf.add_frame(loop_name, ImageTexture.create_from_image(imgs[i]))
+			sf.add_frame(loop_name, ImageTexture.create_from_image(imgs[i]), float(durs[i]) / 10.0 if timed else 1.0)
 
 
 ## Pasta passada com "-- --teste-sprites=<pasta>" (gerada por tools/testar_animacoes.py), ou "".

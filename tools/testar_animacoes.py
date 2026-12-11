@@ -2,7 +2,9 @@
 
 Aceita, dentro da pasta de teste:
   nome.gif                 uma animação (quadros e velocidade do GIF)
-  nome/                    uma animação: PNGs em ordem de nome (1.png, 2.png... ou quadro_01.png...)
+  nome/                    uma animação: PNGs em ordem de nome (1.png, 2.png... ou quadro_01.png...);
+                           os PNGs podem estar numa subpasta (ex.: nome/frames/) e, se houver um GIF
+                           na pasta com o mesmo número de quadros, o tempo de cada quadro vem dele
   nome.png                 folha de sprites: cada linha vira uma animação (nome_linha_01, ...);
                            se tiver um quadro só, vira uma animação de 1 quadro
 Pastas e arquivos que começam com "_" são ignorados (o resultado vai para _resultado/).
@@ -11,6 +13,10 @@ Ordem dos quadros (opcional): _config.json na pasta, com o nome da animação e 
 (contando do 1, na ordem dos arquivos):
   {"idle": {"intro": [1, 2], "loop": [3, 4], "fps": 6, "fps_loop": 4}}
 "intro" toca uma vez, depois só "loop" se repete. Sem "intro", "loop" vira a animação inteira.
+"usar_como": "idle" faz uma animação de qualquer nome substituir a idle do jogo (tem prioridade
+sobre a que só bate pelo nome).
+
+Os desenhos não são alterados: só reduzidos para a escala do jogo (sem reduzir cores).
 
 O NOME diz qual animação do jogo é substituída (veja ALIASES): idle/parado, correndo, pulo, queda,
 esquiva/dash, dano, dano_aereo, morte, golpe_ctrl/atk1, golpe_alt/atk2, golpe_del/atk3, aereo/air.
@@ -102,11 +108,18 @@ def transparent(img: Image.Image) -> Image.Image:
     return Image.fromarray(arr)
 
 
+# tempo de cada quadro (ms), quando a origem traz (GIF); chave = nome da animação
+DURATIONS: dict = {}
+
+
+def gif_durations(path: Path) -> list:
+    return [int(f.info.get("duration", 100) or 100) for f in ImageSequence.Iterator(Image.open(path))]
+
+
 def read_gif(path: Path):
-    frames, ms = [], []
-    for f in ImageSequence.Iterator(Image.open(path)):
-        frames.append(transparent(f.convert("RGBA")))
-        ms.append(f.info.get("duration", 100) or 100)
+    frames = [transparent(f.convert("RGBA")) for f in ImageSequence.Iterator(Image.open(path))]
+    ms = gif_durations(path)
+    DURATIONS[path.stem] = ms
     fps = round(1000 / max(20, float(np.median(ms))))
     return [(path.stem, frames, fps, True, None)]
 
@@ -118,8 +131,21 @@ def read_dir(path: Path):
     quadros = [p for p in pngs if p.stem.lower().startswith("quadro")]
     pngs = quadros or [p for p in pngs if p.stem.lower() not in ("tira", "folha", "folha_completa")]
     if not pngs:
-        return []
-    return [(path.name, [transparent(Image.open(p)) for p in pngs], None, True, None)]
+        # quadros numa subpasta (ex.: nome/frames/*.png)
+        subs = [d for d in path.iterdir() if d.is_dir() and not d.name.startswith("_")
+                and any(p.suffix.lower() == ".png" for p in d.iterdir())]
+        if len(subs) == 1:
+            pngs = sorted((p for p in subs[0].iterdir() if p.suffix.lower() == ".png"), key=natural_key)
+    gifs = [p for p in path.iterdir() if p.suffix.lower() == ".gif"]
+    if not pngs:
+        return read_gif(gifs[0]) if len(gifs) == 1 else []
+    fps = None
+    if len(gifs) == 1:
+        ms = gif_durations(gifs[0])
+        if len(ms) == len(pngs):   # mesmo número de quadros: usa o tempo de cada quadro do GIF
+            DURATIONS[path.name] = ms
+            fps = round(1000 / max(20, float(np.median(ms))))
+    return [(path.name, [transparent(Image.open(p)) for p in pngs], fps, True, None)]
 
 
 def read_sheet(path: Path):
@@ -193,16 +219,13 @@ def body_anchor(img: Image.Image):
 
 
 def shrink(img: Image.Image, s: float) -> Image.Image:
+    """Só reduz o tamanho (média dos pixels). Não mexe nas cores; a borda fica com contorno nítido."""
     if abs(s - 1.0) < 1e-6:
         return img
     small = img.resize((max(1, round(img.width * s)), max(1, round(img.height * s))), Image.BOX)
     arr = np.array(small)
-    solid = arr[..., 3] >= 128
-    rgb = Image.fromarray(arr[..., :3]).quantize(48, method=Image.Quantize.MEDIANCUT).convert("RGB")
-    out = np.zeros_like(arr)
-    out[..., :3] = np.array(rgb)
-    out[..., 3] = np.where(solid, 255, 0)
-    return Image.fromarray(out)
+    arr[..., 3] = np.where(arr[..., 3] >= 128, 255, 0)
+    return Image.fromarray(arr)
 
 
 # ------------------------------------------------------------------ prévias
@@ -298,6 +321,15 @@ def main() -> None:
     if not anims:
         sys.exit(f"nenhuma animação em {folder} (solte .gif, .png ou pastas com PNGs)")
 
+    # animação do jogo que cada uma substitui: "usar_como" no _config.json tem prioridade sobre o nome
+    explicit = {slug(n): config[slug(n)]["usar_como"] for n, *_ in anims if config.get(slug(n), {}).get("usar_como")}
+
+    def target_of(name: str):
+        if slug(name) in explicit:
+            return explicit[slug(name)]
+        t = game_name(name)
+        return None if t in explicit.values() else t
+
     # desfaz "pixel gordo" e escolhe a escala: pela pose parada, se houver; senão pela mais alta
     prepared = []
     for name, frames, fps, shared, group in anims:
@@ -317,7 +349,7 @@ def main() -> None:
         groups.setdefault(group_of(p), []).append(p)
     scale_of = {}
     for members in groups.values():
-        idle = [p for p in members if game_name(p[0]) == "idle"]
+        idle = [p for p in members if target_of(p[0]) == "idle"]
         ref_h = body_height(idle[0][1][0]) if idle else max(body_height(f) for p in members for f in p[1])
         sc = args.escala or args.altura / ref_h
         if not args.escala and abs(sc - 1.0) <= 0.15:   # já está (quase) no tamanho do jogo
@@ -332,12 +364,16 @@ def main() -> None:
     result = {"ancora": [AX, AY], "tamanho": [W, H], "animacoes": {}}
     report = [f"Pasta: {folder}", f"Altura do personagem no jogo: {args.altura}px", ""]
     rows = []
-    used = set()
+    used = {target_of(p[0]) for p in prepared} - {None}   # nomes reservados para quem substitui
+    done: set = set()
     for name, frames, fps, shared, k, _group in prepared:
         s, ref_h, by_idle = scale_of[name]
-        target = game_name(name)
-        key = target if target and target not in used else slug(name)
+        target = target_of(name)
+        key = target if target and target not in done else slug(name)
+        if key != target and (key in ALIASES or key in used):
+            key += "_previa"   # só prévia: não pode ter o nome de uma animação do jogo
         used.add(key)
+        done.add(key)
         spec = info["animacoes"].get(target, {}) if target else {}
         fps = fps or spec.get("fps", 10)
         loop = spec.get("repete", True)
@@ -366,8 +402,10 @@ def main() -> None:
         bad = [i for i in intro + loop_part if not 1 <= i <= n_src]
         if bad:
             sys.exit(f"_config.json: {name} tem {n_src} quadros; quadro(s) {bad} não existem")
+        durs = DURATIONS.get(name)
         if loop_part:
             game = [game[i - 1] for i in intro + loop_part]
+            durs = [durs[i - 1] for i in intro + loop_part] if durs else None
             loop = True
         fps = int(cfg.get("fps", fps))
         d = out / key
@@ -375,6 +413,8 @@ def main() -> None:
         for i, g in enumerate(game):
             g.save(d / f"{i}.png")
         entry = {"fps": int(fps), "repete": bool(loop), "quadros": len(game), "escala": round(s, 4)}
+        if durs and "fps" not in cfg:
+            entry["duracoes_ms"] = durs   # tempo de cada quadro, como no GIF
         if intro and loop_part:
             entry["loop_desde"] = len(intro)
             entry["fps_loop"] = int(cfg.get("fps_loop", fps))
@@ -386,10 +426,15 @@ def main() -> None:
         feet = [ (np.flatnonzero((np.array(g)[..., 3] > 0).any(axis=1)).max() if g.getbbox() else AY) for g in game]
         if not same and max(feet) - min(feet) > 2:
             warns.append("pés em alturas diferentes entre quadros")
-        line = f"{name}: {len(frames)} quadros, {fps} fps"
+        line = f"{name}: {len(frames)} quadros, " + (f"tempos do GIF {durs} ms" if durs and "fps" not in cfg else f"{fps} fps")
         if loop_part:
             line += f" (ordem: {'intro ' + str(intro) + ', ' if intro else ''}loop {loop_part})"
-        line += f" -> substitui '{target}' no jogo" if target and key == target else " -> só prévia (nome não é de animação do jogo)"
+        if target and key == target:
+            line += f" -> substitui '{target}' no jogo"
+        elif game_name(name):
+            line += f" -> só prévia ('{game_name(name)}' do jogo está com outra animação, por \"usar_como\")"
+        else:
+            line += " -> só prévia (nome não é de animação do jogo)"
         line += f"\n    escala {s:.3f}" + (" (pela pose parada)" if by_idle else f" (estimada: maior altura {ref_h}px; se ficar errada, use --escala)")
         if k > 1:
             line += f"; arte ampliada {k}x desfeita"

@@ -72,6 +72,7 @@ python tools/montar_heroi_jogo.py "$HOME\Desktop\Previas inspiracao\folhas_e_rec
 
 No `info.json`, uma animação com `"loop_desde": N` (e opcionalmente `"fps_loop"`) toca os quadros `0..N-1` uma vez
 e depois repete só os quadros de `N` em diante (ex.: a idle levanta a mão e fica alternando com a mão na cintura).
+`"duracoes_ms": [...]` dá o tempo de cada quadro em milissegundos (no lugar do `fps`).
 
 Qual quadro da folha vai para cada animação do jogo está em `MAP`, no começo do script; quadros com recorte
 ruim na folha ficam de fora ou têm áreas apagadas (`ERASE`). Depois de trocar os quadros dos golpes, confira as
