@@ -38,18 +38,19 @@ func wait_until(cond: Callable, max_frames: int) -> bool:
 
 func _run() -> void:
 	print("== arte")
-	var hf := HeroArt.frames()
-	for a: String in ["idle", "run", "jump", "fall", "dash", "hurt", "atk1", "atk2", "atk3", "air"]:
-		check(hf.has_animation(a), "herói tem animação " + a)
-	check(hf.get_frame_count("atk1") == 5 and hf.get_frame_count("atk2") == 5 and hf.get_frame_count("atk3") == 5, "3 golpes com 5 quadros cada")
-	check(hf.get_frame_count("run") == 8, "corrida com 8 quadros")
+	var hf := ProtagonistArt.frames()
+	for a: String in ["idle", "run", "jump", "fall", "dash", "hurt", "hurt_air", "dead", "atk1", "atk2", "atk3", "air"]:
+		check(hf.has_animation(a) and hf.get_frame_count(a) > 0, "protagonista tem animação " + a)
+	check(hf.get_frame_count("atk1") >= 3 and hf.get_frame_count("atk2") >= 3 and hf.get_frame_count("atk3") >= 3, "3 golpes com 3+ quadros cada")
 	var img := hf.get_frame_texture("idle", 0).get_image()
-	check(img.get_pixel(24, 30).a > 0.0 or img.get_pixel(25, 30).a > 0.0, "herói desenhado no canvas")
+	var anc: Array = ProtagonistArt.info()["ancora"]
+	check(img.get_size() == Vector2i(ProtagonistArt.info()["tamanho"][0], ProtagonistArt.info()["tamanho"][1]), "quadros no tamanho do info.json")
+	check(img.get_pixel(int(anc[0]), int(anc[1]) - 20).a > 0.0, "protagonista desenhado sobre a âncora")
 	check(PrinterArt.small_frames().has_animation("shoot"), "impressora tem animação de tiro")
 	check(PrinterArt.boss_frames().get_frame_count("charge") == 2, "chefe tem animação de investida")
 	check(PixelFont.width("AÇÃO") == 4 * PixelFont.ADV - 1 or PixelFont.width("AÇÃO") > 0, "fonte com acentos")
 	check(SpriteLib.image("paper/paper") != null, "sprites/ tem o papel exportado")
-	check(SpriteLib.anim_images("hero", "atk3").size() == 5, "sprites/hero/atk3 tem 5 quadros")
+	check(SpriteLib.anim_images("protagonista", "atk3").size() == int(ProtagonistArt.info()["animacoes"]["atk3"]["quadros"]), "sprites/protagonista/atk3 confere com o info.json")
 	check(SpriteLib.anim_images("boss", "charge").size() == 2, "sprites/boss/charge tem 2 quadros")
 
 	print("== áudio")

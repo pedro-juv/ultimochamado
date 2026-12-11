@@ -19,17 +19,16 @@ const DASH_TIME := 0.17
 const DASH_CD := 0.38
 const MAX_HP := 5
 const INV_TIME := 1.0
-## Teste do novo protagonista (sprites/protagonista). false = volta ao herói procedural 48x40 (fica pequeno na escala nova).
-const NEW_ART := true
 
 enum S { NORMAL, ATTACK, DASH, HURT, DEAD }
 
 ## Cada golpe tem animação, janela ativa (on/off), caixa de acerto, empurrão e peso próprios.
+## Caixas medidas nos quadros da folha v4 (sprites/protagonista); a janela do DEL cai no quadro da rajada.
 const ATTACKS := {
-	"atk1": {"dur": 0.27, "on": 0.07, "off": 0.15, "box": Rect2(6, -46, 54, 38), "dmg": 1, "kb": Vector2(225, -60), "lunge": 240.0, "stop": 0.05, "shake": 2.0, "frames": 5, "sfx": "swing1", "word": "CTRL", "color": Color("2de2e6")},
-	"atk2": {"dur": 0.31, "on": 0.09, "off": 0.21, "box": Rect2(0, -66, 36, 62), "dmg": 1, "kb": Vector2(135, -315), "lunge": 165.0, "stop": 0.06, "shake": 2.5, "frames": 5, "sfx": "swing2", "word": "ALT", "color": Color("ff3caa")},
-	"atk3": {"dur": 0.44, "on": 0.17, "off": 0.28, "box": Rect2(4, -56, 52, 58), "dmg": 2, "kb": Vector2(420, -195), "lunge": 300.0, "stop": 0.11, "shake": 5.0, "frames": 5, "sfx": "swing3", "word": "DEL", "color": Color("ffd23f")},
-	"air": {"dur": 0.3, "on": 0.03, "off": 0.24, "box": Rect2(-24, -62, 64, 64), "dmg": 1, "kb": Vector2(210, -120), "lunge": 0.0, "stop": 0.05, "shake": 2.0, "frames": 4, "sfx": "swing_air", "word": "", "color": Color("b388ff")},
+	"atk1": {"dur": 0.27, "on": 0.07, "off": 0.15, "box": Rect2(6, -48, 42, 40), "dmg": 1, "kb": Vector2(225, -60), "lunge": 240.0, "stop": 0.05, "shake": 2.0, "frames": 5, "sfx": "swing1", "word": "CTRL", "color": Color("2de2e6")},
+	"atk2": {"dur": 0.31, "on": 0.09, "off": 0.21, "box": Rect2(0, -62, 38, 60), "dmg": 1, "kb": Vector2(135, -315), "lunge": 165.0, "stop": 0.06, "shake": 2.5, "frames": 5, "sfx": "swing2", "word": "ALT", "color": Color("ff3caa")},
+	"atk3": {"dur": 0.44, "on": 0.27, "off": 0.38, "box": Rect2(4, -62, 50, 62), "dmg": 2, "kb": Vector2(420, -195), "lunge": 300.0, "stop": 0.11, "shake": 5.0, "frames": 5, "sfx": "swing3", "word": "DEL", "color": Color("ffd23f")},
+	"air": {"dur": 0.3, "on": 0.03, "off": 0.24, "box": Rect2(-30, -54, 74, 54), "dmg": 1, "kb": Vector2(210, -120), "lunge": 0.0, "stop": 0.05, "shake": 2.0, "frames": 4, "sfx": "swing_air", "word": "", "color": Color("b388ff")},
 }
 const NEXT := {"atk1": "atk2", "atk2": "atk3"}
 
@@ -61,7 +60,6 @@ var _combo_t := 0.0
 var _was_floor := true
 var sprite: AnimatedSprite2D
 var _mat: ShaderMaterial
-var _new_art := false   # sprites novos já trazem o rastro do golpe desenhado
 
 
 func _ready() -> void:
@@ -77,13 +75,9 @@ func _ready() -> void:
 	add_child(shape)
 	sprite = AnimatedSprite2D.new()
 	sprite.centered = false
-	_new_art = NEW_ART and ProtagonistArt.available()
-	if _new_art:
-		sprite.sprite_frames = ProtagonistArt.frames()
-		sprite.offset = ProtagonistArt.offset()
-	else:
-		sprite.sprite_frames = HeroArt.frames()
-		sprite.offset = Vector2(-24, -39)
+	# sprites em PNG (sprites/protagonista); os quadros dos golpes já trazem o rastro desenhado
+	sprite.sprite_frames = ProtagonistArt.frames()
+	sprite.offset = ProtagonistArt.offset()
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shaders/flash.gdshader")
 	_mat.set_shader_parameter("flash", 0.0)
@@ -253,8 +247,6 @@ func _attack_process(delta: float) -> void:
 		_gravity(delta)
 	if atk_t >= on and not _slash_done:
 		_slash_done = true
-		if not _new_art:
-			Fx.slash(self, attack, facing, a["color"])
 	if atk_t >= on and atk_t <= off:
 		_do_hits(a)
 	if _pressed("attack") and atk_t > on * 0.5:

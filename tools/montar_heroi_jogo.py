@@ -26,20 +26,80 @@ ROOT = Path(__file__).resolve().parent.parent
 DST = ROOT / "sprites" / "protagonista"
 
 # animação do jogo: (animação da folha, quadros usados [1 = primeiro], fps, repete)
+# Folha v4 (protagonista_v4). Quadros com recorte errado na folha (dois bonecos no mesmo quadro)
+# ficam de fora: aereo_dash 6, tomando_dano 6 e 7, agachado_chute 1.
+# Nos golpes o jogo distribui os quadros pela duração do golpe; o fps só vale para o resto.
 MAP = {
-    "idle": ("idle", [1, 2, 3, 4], 6, True),
-    "run": ("correndo", [1, 2, 3, 4], 12, True),
+    "idle": ("idle", [1, 2, 3, 4, 5, 6, 7], 7, True),
+    "run": ("correndo", [1, 2, 3, 4, 5, 6, 7], 14, True),
     "jump": ("pulo", [2, 3], 10, False),
-    "fall": ("pulo", [4], 1, False),
-    "dash": ("correndo", [4], 1, False),
+    "fall": ("pulo", [4, 5], 8, False),
+    "dash": ("aereo_dash", [7, 8], 16, True),       # investida com rastro azul
     "hurt": ("tomando_dano", [1, 2, 3], 10, False),
-    "hurt_air": ("hit_aereo", [2, 3], 8, False),
+    "hurt_air": ("tomando_dano", [3, 4], 8, False),
     "dead": ("tomando_dano", [3, 4, 5], 6, False),
-    "atk1": ("ataque_combo", [2], 1, False),   # golpe lateral (CTRL)
-    "atk2": ("ataque_combo", [3], 1, False),   # para cima (ALT)
-    "atk3": ("ataque_combo", [4], 1, False),   # golpe forte (DEL)
-    "air": ("ataque_aereo", [1, 2, 3], 10, False),
+    "atk1": ("combo_hit2", [1, 2, 3], 1, False),    # CTRL: corte lateral
+    "atk2": ("combo_hit1", [1, 2, 3], 1, False),    # ALT: arco para cima
+    "atk3": ("combo_hit4", [1, 2, 3], 1, False),    # DEL: rajada forte para a frente
+    "air": ("aereo_dash", [2, 3, 4], 1, False),     # giro no ar
 }
+
+# Manchas soltas menores que isto (px, na resolução da folha) e longe do boneco são sobra de
+# rótulo/recorte da folha e são apagadas.
+SPECK_MAX = 40
+SPECK_DIST = 12
+
+# Áreas apagadas à mão em quadros específicos da folha: (animação, quadro) -> [(x0, y0, x1, y1)].
+ERASE = {
+    ("combo_hit2", 1): [(176, 30, 194, 53)],   # letra "t" de rótulo da folha
+}
+
+
+def _components(mask: np.ndarray) -> list[np.ndarray]:
+    """Componentes conectados (8 vizinhos) de uma máscara; cada um como array de (y, x)."""
+    seen = np.zeros_like(mask, dtype=bool)
+    h, w = mask.shape
+    out = []
+    for y0, x0 in zip(*np.nonzero(mask)):
+        if seen[y0, x0]:
+            continue
+        stack = [(y0, x0)]
+        seen[y0, x0] = True
+        pts = []
+        while stack:
+            y, x = stack.pop()
+            pts.append((y, x))
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    ny, nx = y + dy, x + dx
+                    if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not seen[ny, nx]:
+                        seen[ny, nx] = True
+                        stack.append((ny, nx))
+        out.append(np.array(pts))
+    return out
+
+
+def clean(img: Image.Image) -> Image.Image:
+    """Apaga manchas pequenas e isoladas (ex.: letra de rótulo que entrou no recorte)."""
+    arr = np.array(img.convert("RGBA"))
+    comps = _components(arr[..., 3] > 0)
+    if len(comps) < 2:
+        return img
+    big = [c for c in comps if len(c) > SPECK_MAX]
+    if not big:
+        return img
+    keep = np.zeros(arr.shape[:2], dtype=bool)
+    for c in big:
+        keep[c[:, 0], c[:, 1]] = True
+    ky, kx = np.nonzero(keep)
+    for c in comps:
+        if len(c) > SPECK_MAX:
+            continue
+        cy, cx = c[:, 0].mean(), c[:, 1].mean()
+        d = np.min(np.maximum(np.abs(ky - cy), np.abs(kx - cx)))
+        if d > SPECK_DIST:
+            arr[c[:, 0], c[:, 1], 3] = 0
+    return Image.fromarray(arr)
 
 
 def shrink(img: Image.Image, s: float) -> Image.Image:
@@ -79,7 +139,10 @@ def main():
         d = DST / name
         d.mkdir(parents=True)
         for i, q in enumerate(frames):
-            small = shrink(Image.open(src / src_anim / f"quadro_{q:02d}.png"), s)
+            raw = Image.open(src / src_anim / f"quadro_{q:02d}.png").convert("RGBA")
+            for box in ERASE.get((src_anim, q), []):
+                raw.paste((0, 0, 0, 0), box)
+            small = shrink(clean(raw), s)
             canvas = Image.new("RGBA", (W, H))
             canvas.paste(small, (half - round(sax), AY - round(say)), small)
             canvas.save(d / f"{i}.png")

@@ -1,6 +1,6 @@
 class_name Fx
 extends RefCounted
-## Efeitos visuais: rastro do golpe, faíscas, teclas voando, imagem residual da esquiva e textos.
+## Efeitos visuais: estrelas de impacto, faíscas, teclas voando, imagem residual da esquiva e textos.
 
 
 static func parent() -> Node:
@@ -38,18 +38,6 @@ static func paper_bits(at: Vector2, n: int = 10) -> void:
 
 static func toner(at: Vector2, n: int = 10) -> void:
 	debris(at, [Pal.INK, Color("00a3e0"), Color("e6007e"), Color("ffd100")], n, 225.0, 750.0, 0.6, Vector2.UP, 160.0, 2)
-
-
-static func slash(owner: Node2D, kind: String, facing: int, color: Color) -> void:
-	var p := parent()
-	if p == null:
-		return
-	var s := Smear.new()
-	s.kind = kind
-	s.color = color
-	s.position = owner.global_position
-	s.scale.x = facing
-	p.add_child(s)
 
 
 static func impact(at: Vector2, color: Color, big: bool = false) -> void:

@@ -40,5 +40,6 @@ desktop.ini
 # Python (ferramentas em tools/)
 __pycache__/
 
-# Referências de arte (folhas e recortes): só local, não vai para o git
+# Referências de arte (folhas e recortes): ficam fora do projeto (Área de Trabalho > Previas inspiracao);
+# se alguém recriar a pasta aqui, ela não vai para o git
 inspiracao/

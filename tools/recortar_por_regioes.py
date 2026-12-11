@@ -78,6 +78,8 @@ def body_anchor(img):
     arr = np.array(img)
     body = (arr[..., 3] > 0) & ~effect_mask(arr)
     rows = np.flatnonzero(body.sum(axis=1) >= 2)
+    if rows.size == 0:  # quadro só com efeito (rastro, poeira): âncora no centro da base
+        return arr.shape[1] / 2, arr.shape[0] - 1
     top, bot = rows.min(), rows.max()
     h = bot - top + 1
     ys, xs = np.nonzero(body)

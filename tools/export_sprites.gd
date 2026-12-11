@@ -9,8 +9,7 @@ const ROOT := "res://sprites/"
 
 func _init() -> void:
 	SpriteLib.enabled = false   # exporta a arte do código, não os PNGs que já estão na pasta
-	# personagem e inimigos: uma pasta por animação, um PNG por quadro
-	_frames("hero", HeroArt.frames())
+	# inimigos: uma pasta por animação, um PNG por quadro (o protagonista vem de tools/montar_heroi_jogo.py)
 	_frames("printer", PrinterArt.small_frames())
 	_frames("boss", PrinterArt.boss_frames())
 

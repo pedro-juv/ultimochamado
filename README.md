@@ -61,16 +61,16 @@ A referência de clima é a de jogos de ação neon noturnos; a arte e o design 
 project.godot            configuração (640x360, pixel perfeito, autoloads Game e Sfx)
 scenes/main.tscn         cena principal (título > fase > relatório)
 scripts/core/            Game (estado, missão, impacto, controles), Sfx + Synth (áudio), fonte, paleta, canvas de pixel, SpriteLib (lê os PNGs)
-scripts/gfx/             arte procedural (fallback): herói (por poses), impressoras/chefe, cenário
+scripts/gfx/             protagonista (lê sprites/protagonista) e arte procedural de fallback: impressoras/chefe, cenário
 sprites/                 arte em PNG por personagem/peça (LEIA-ME.md explica como adicionar)
 scripts/actors/          Hero, PrinterEnemy, PaperShot, PrinterBoss, InkDrop
 scripts/level/level.gd   montagem da fase, câmera, checkpoints, servidor, porta e arena
 scripts/ui/hud.gd        HUD, faixas de título, barra do chefe, tela azul, pausa
-scripts/fx/              partículas, rastros de golpe, textos de impacto
+scripts/fx/              partículas, estrelas de impacto, textos de impacto
 shaders/                 pós-processamento CRT e flash de dano
 tests/                   testes automáticos
-tools/                   capturas de tela e exportação das folhas de sprite
-docs/                    capturas (screens/) e folhas de sprite (art/)
+tools/                   capturas de tela, exportação de sprites, montagem do protagonista e teste de animações (Python)
+docs/                    capturas de tela (screens/)
 ```
 
 ## Rodar e testar
@@ -82,7 +82,7 @@ na pasta do projeto (troque `godot` pelo caminho do seu executável):
 godot --path .
 ```
 
-Testes automáticos (41 verificações: arte, áudio, combo, golpe aéreo, esquiva, rebater papel, servidor, porta, morte e renascimento, chefe).
+Testes automáticos (46 verificações: arte, áudio, combo, golpe aéreo, esquiva, rebater papel, servidor, porta, morte e renascimento, chefe).
 No Windows use o executável `_console.exe` para ver a saída:
 
 ```powershell
@@ -90,8 +90,17 @@ godot --headless --path . res://tests/test_runner.tscn
 ```
 
 Capturas de tela (abre uma janela e joga sozinho por ~30 s): `res://tools/shots.tscn`.
-Folhas de sprite ampliadas: `-s res://tools/dump_art.gd`.
 Exportar a arte procedural atual para `sprites/` (sobrescreve os PNGs): `-s res://tools/export_sprites.gd`.
+
+### Arte do protagonista e testes de animação
+
+As ferramentas em Python precisam de `numpy` e `Pillow` (`pip install numpy pillow`).
+As folhas de referência ficam fora do repositório, na pasta `Previas inspiracao` da Área de Trabalho.
+
+- `tools/montar_heroi_jogo.py`: gera `sprites/protagonista/` a partir dos quadros recortados da folha.
+- `tools/recortar_por_regioes.py` e `tools/fatiar_folha.py`: recortam folhas de sprites em quadros.
+- `tools/testar_animacoes.py`: prepara animações soltas numa pasta e abre o jogo com elas, sem mexer em `sprites/`.
+  Detalhes em [sprites/LEIA-ME.md](sprites/LEIA-ME.md).
 
 ## Próximos passos sugeridos
 
