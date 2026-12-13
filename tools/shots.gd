@@ -20,9 +20,18 @@ func _ready() -> void:
 	add_child(main)
 	await _wait(0.8)
 	await _shot("01_titulo")
+	main.page = "options"
+	await _wait(0.2)
+	await _shot("16_opcoes")
+	main.page = "menu"
 	main.start_game()
 	await _wait(1.2)
 	await _shot("02_inicio_fase")
+	main.pause_game()
+	main.pause_menu.index = 0
+	await _wait(0.2)
+	await _shot("17_pausa")
+	main.resume_game()
 	var lv: Level = main.level
 	var hero := lv.hero
 	hero.invincible = true
