@@ -9,7 +9,10 @@ var level: Level
 
 func _ready() -> void:
 	Game.fx_enabled = false
+	Scoreboard.path = "user://placar_teste.json"   # nunca mexe no placar de verdade
+	Scoreboard.clear()
 	await _run()
+	Scoreboard.clear()
 	print("\n==== RESULTADO: %d ok, %d falhas ====" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
 
@@ -193,10 +196,30 @@ func _run() -> void:
 	var done := await wait_until(func() -> bool: return finished["v"], 600)
 	check(bool(Game.mission["boss"]), "chefe derrotado")
 	check(done, "relatório final disparado")
+	check(Game.last_place == 1 and Scoreboard.entries("fase1").size() == 1, "chamado resolvido entra no placar da fase 1")
 	level.queue_free()
 	level = null
 	await frames(2)
+	_scoreboard_tests()
 	await _menu_tests()
+
+
+func _scoreboard_tests() -> void:
+	print("== placar")
+	Scoreboard.clear()
+	check(Scoreboard.entries("fase1").is_empty(), "placar começa vazio")
+	Scoreboard.add("fase1", {"rank": "A", "time": 100.0})
+	Scoreboard.add("fase1", {"rank": "S", "time": 300.0})
+	var pos := Scoreboard.add("fase1", {"rank": "S", "time": 200.0})
+	var l := Scoreboard.entries("fase1")
+	check(pos == 1 and str(l[0]["rank"]) == "S" and float(l[0]["time"]) == 200.0 and float(l[1]["time"]) == 300.0 and str(l[2]["rank"]) == "A", "ordem: nota primeiro, depois menor tempo")
+	for i in 10:
+		Scoreboard.add("fase1", {"rank": "B", "time": 50.0 + i})
+	check(Scoreboard.entries("fase1").size() == 10, "guarda só os 10 melhores")
+	check(Scoreboard.add("fase1", {"rank": "C", "time": 999.0}) == 0, "resultado pior que o 10º não entra")
+	check(Scoreboard.add("fase1", {"rank": "S", "time": 10.0}) == 1, "resultado melhor vira o 1º")
+	check(Scoreboard.entries("fase2").is_empty(), "cada fase tem o seu placar")
+	Scoreboard.clear()
 
 
 func tap(action: String) -> void:
@@ -217,9 +240,8 @@ func _menu_tests() -> void:
 	check(main.state == "title" and main.page == "menu", "jogo abre no menu principal")
 	await tap("menu_up")
 	check(main.title_menu.selected_id() == "quit", "seta para cima dá a volta até SAIR")
-	await tap("menu_down")
-	await tap("menu_down")
-	await tap("menu_down")
+	for i in 4:
+		await tap("menu_down")
 	check(main.title_menu.selected_id() == "options", "setas escolhem OPÇÕES")
 	await tap("accept")
 	check(main.page == "options", "ENTER abre as opções")
@@ -240,6 +262,11 @@ func _menu_tests() -> void:
 	await tap("accept")
 	check(main.page == "controls", "tela de controles abre")
 	await tap("back")
+	main.title_menu.select("scores")
+	await tap("accept")
+	check(main.page == "scores", "PLACAR abre pelo menu principal")
+	await tap("back")
+	check(main.page == "menu", "ESC volta do placar")
 	main.title_menu.select("play")
 	await tap("accept")
 	await frames(3)

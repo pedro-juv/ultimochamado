@@ -15,6 +15,8 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out))
 	if "nofx" in OS.get_cmdline_user_args():
 		Game.fx_enabled = false
+	Scoreboard.path = "user://placar_capturas.json"   # não mexe no placar de verdade
+	Scoreboard.clear()
 	_heartbeat()
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
@@ -94,8 +96,13 @@ func _ready() -> void:
 		await _wait(0.05)
 	await _wait(1.0)
 	await _shot("14_chefe_derrotado")
-	await _wait(5.0)
+	await _wait(7.5)   # espera a nota e o aviso de placar aparecerem
 	await _shot("15_relatorio")
+	main.show_title()
+	main.page = "scores"
+	await _wait(0.3)
+	await _shot("18_placar")
+	Scoreboard.clear()
 	get_tree().quit()
 
 

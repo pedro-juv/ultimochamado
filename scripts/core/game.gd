@@ -30,6 +30,8 @@ var sfx_volume := 8       # 0 a 10
 var screen_fx := true     # tremor, flash e aberração de tela
 var running := false
 var stats: Dictionary = {}
+var phase_id := "fase1"     # fase em jogo (chave do placar)
+var last_place := 0         # posição da última partida no placar (0 = não entrou)
 var mission: Dictionary = {}
 var _stop_until := 0
 
@@ -44,6 +46,7 @@ func _ready() -> void:
 
 
 func reset_run() -> void:
+	last_place = 0
 	stats = {"time": 0.0, "hits": 0, "max_combo": 0, "deflects": 0, "deaths": 0, "kills": 0}
 	mission = {"printers_down": 0, "server": false, "door": false, "boss": false}
 	prompt = ""
@@ -141,6 +144,14 @@ func hero_died() -> void:
 
 func finish_run() -> void:
 	running = false
+	last_place = Scoreboard.add(phase_id, {
+		"rank": rank(),
+		"time": float(stats["time"]),
+		"max_combo": int(stats["max_combo"]),
+		"deflects": int(stats["deflects"]),
+		"deaths": int(stats["deaths"]),
+		"date": Time.get_date_string_from_system(),
+	})
 	run_finished.emit()
 
 
