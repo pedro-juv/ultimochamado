@@ -193,6 +193,81 @@ func _run() -> void:
 	var done := await wait_until(func() -> bool: return finished["v"], 600)
 	check(bool(Game.mission["boss"]), "chefe derrotado")
 	check(done, "relatório final disparado")
+	level.queue_free()
+	level = null
+	await frames(2)
+	await _menu_tests()
+
+
+func tap(action: String) -> void:
+	Input.action_press(action)
+	await get_tree().process_frame
+	Input.action_release(action)
+	await get_tree().process_frame
+
+
+func _menu_tests() -> void:
+	print("== menu")
+	Game.settings_path = "user://opcoes_teste.cfg"
+	DirAccess.remove_absolute(Game.settings_path)
+	var main: Node = load("res://scripts/main.gd").new()
+	add_child(main)
+	await get_tree().create_timer(0.6).timeout
+	await get_tree().process_frame   # o timer dispara depois do _process; espera o próximo quadro
+	check(main.state == "title" and main.page == "menu", "jogo abre no menu principal")
+	await tap("menu_up")
+	check(main.title_menu.selected_id() == "quit", "seta para cima dá a volta até SAIR")
+	await tap("menu_down")
+	await tap("menu_down")
+	await tap("menu_down")
+	check(main.title_menu.selected_id() == "options", "setas escolhem OPÇÕES")
+	await tap("accept")
+	check(main.page == "options", "ENTER abre as opções")
+	var vol: int = Game.music_volume
+	await tap("left")
+	check(Game.music_volume == maxi(vol - 1, 0), "A/esquerda abaixa o volume da música")
+	await tap("right")
+	check(Game.music_volume == vol, "D/direita aumenta o volume da música")
+	await tap("menu_down")
+	await tap("menu_down")
+	var fx: bool = Game.screen_fx
+	await tap("accept")
+	check(Game.screen_fx != fx, "liga/desliga tremor e flash")
+	await tap("accept")
+	await tap("back")
+	check(main.page == "menu" and FileAccess.file_exists(Game.settings_path), "ESC volta ao menu e salva as opções")
+	main.title_menu.select("controls")
+	await tap("accept")
+	check(main.page == "controls", "tela de controles abre")
+	await tap("back")
+	main.title_menu.select("play")
+	await tap("accept")
+	await frames(3)
+	check(main.state == "play" and main.level != null and main.page == "menu", "ATENDER O CHAMADO começa a fase")
+
+	print("== pausa")
+	await tap("pause")
+	check(get_tree().paused and main.page == "pause", "ESC pausa e abre o menu de pausa")
+	await tap("pause")
+	check(not get_tree().paused, "ESC de novo volta ao jogo")
+	await tap("pause")
+	var old_level: Node = main.level
+	main.pause_menu.select("restart")
+	await tap("accept")
+	await frames(3)
+	check(not get_tree().paused and main.level != old_level and main.state == "play", "REINICIAR CHAMADO recomeça a fase")
+	await tap("pause")
+	main.pause_menu.select("options")
+	await tap("accept")
+	check(main.page == "options", "opções abrem pela pausa")
+	await tap("back")
+	check(main.page == "pause" and get_tree().paused, "ESC nas opções volta para a pausa")
+	main.pause_menu.select("title")
+	await tap("accept")
+	await frames(2)
+	check(main.state == "title" and main.level == null and not get_tree().paused, "MENU PRINCIPAL sai da fase")
+	main.queue_free()
+	DirAccess.remove_absolute(Game.settings_path)
 
 
 func _printers() -> Array:

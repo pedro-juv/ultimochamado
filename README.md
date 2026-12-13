@@ -30,7 +30,10 @@ As máquinas de café são checkpoints e recarregam a bateria. Se a bateria zera
 | Golpe de notebook | J ou clique esquerdo | X |
 | Esquiva (invencível) | Shift, L ou clique direito | RB / B |
 | Interagir | E | Y |
-| Pausa | Esc ou P | Start |
+| Pausa (menu) | Esc ou P | Start |
+| Menus: escolher / confirmar / voltar | setas ou W/S, Enter, Esc (o mouse também funciona) | D-pad, A, B |
+
+No menu principal: **Atender o chamado**, **Controles**, **Opções** e **Sair**. Na pausa: **Continuar**, **Reiniciar chamado**, **Controles**, **Opções** e **Menu principal**. Em Opções dá para ajustar o volume da música e dos efeitos, desligar o tremor e o flash de tela e alternar a tela cheia; as escolhas ficam salvas em `user://opcoes.cfg`.
 
 ## O notebook (cada golpe tem animação, som, rastro e peso próprios)
 
@@ -59,13 +62,14 @@ A referência de clima é a de jogos de ação neon noturnos; a arte e o design 
 
 ```
 project.godot            configuração (640x360, pixel perfeito, autoloads Game e Sfx)
-scenes/main.tscn         cena principal (título > fase > relatório)
+scenes/main.tscn         cena principal (menu principal > fase com menu de pausa > relatório)
 scripts/core/            Game (estado, missão, impacto, controles), Sfx + Synth (áudio), fonte, paleta, canvas de pixel, SpriteLib (lê os PNGs)
 scripts/gfx/             protagonista (lê sprites/protagonista) e arte procedural de fallback: impressoras/chefe, cenário
 sprites/                 arte em PNG por personagem/peça (LEIA-ME.md explica como adicionar)
 scripts/actors/          Hero, PrinterEnemy, PaperShot, PrinterBoss, InkDrop
 scripts/level/level.gd   montagem da fase, câmera, checkpoints, servidor, porta e arena
-scripts/ui/hud.gd        HUD, faixas de título, barra do chefe, tela azul, pausa
+scripts/ui/hud.gd        HUD, faixas de título, barra do chefe, tela azul
+scripts/ui/pixel_menu.gd lista de opções dos menus (teclado, controle e mouse)
 scripts/fx/              partículas, estrelas de impacto, textos de impacto
 shaders/                 pós-processamento CRT e flash de dano
 tests/                   testes automáticos
@@ -107,4 +111,4 @@ As folhas de referência ficam fora do repositório, na pasta `Previas inspiraca
 - Fases 2 e 3 (ex.: data center superaquecido, rede Wi-Fi assombrada) com chefes novos.
 - Primeiras "armas" de TI desbloqueáveis (cabo de rede como chicote, pendrive arremessável).
 - Arte final à mão por cima das poses procedurais e mais quadros de animação.
-- Menu de opções (volume, remapear teclas, desligar efeitos de tela).
+- Remapear teclas no menu de opções.

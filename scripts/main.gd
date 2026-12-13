@@ -1,5 +1,5 @@
 extends Node
-## Fluxo do jogo: tela de título > fase > relatório do chamado (resultado).
+## Fluxo do jogo: tela de título (menu) > fase (com menu de pausa) > relatório do chamado (resultado).
 
 const W := 640
 const H := 360
@@ -11,6 +11,39 @@ var _post: ColorRect
 var _screen: Node2D
 var _t := 0.0
 var _city: Texture2D
+## página aberta sobre o título ou a pausa: "menu", "pause", "options" ou "controls"
+var page := "menu"
+var _page_back := "menu"
+var title_menu := PixelMenu.new([
+	{"id": "play", "label": "ATENDER O CHAMADO"},
+	{"id": "controls", "label": "CONTROLES"},
+	{"id": "options", "label": "OPÇÕES"},
+	{"id": "quit", "label": "SAIR"},
+])
+var pause_menu := PixelMenu.new([
+	{"id": "resume", "label": "CONTINUAR"},
+	{"id": "restart", "label": "REINICIAR CHAMADO"},
+	{"id": "controls", "label": "CONTROLES"},
+	{"id": "options", "label": "OPÇÕES"},
+	{"id": "title", "label": "MENU PRINCIPAL"},
+])
+var options_menu := PixelMenu.new([
+	{"id": "music", "label": "MÚSICA", "slider": func() -> int: return Game.music_volume},
+	{"id": "sfx", "label": "EFEITOS", "slider": func() -> int: return Game.sfx_volume},
+	{"id": "screen_fx", "label": "TREMOR E FLASH", "toggle": func() -> bool: return Game.screen_fx},
+	{"id": "fullscreen", "label": "TELA CHEIA", "toggle": func() -> bool: return Game.is_fullscreen()},
+	{"id": "back", "label": "VOLTAR"},
+])
+
+const CONTROLS := [
+	["MOVER", "A / D OU SETAS"],
+	["PULAR", "ESPAÇO / W"],
+	["NOTEBOOK (3 GOLPES)", "J OU CLIQUE"],
+	["ESQUIVA", "SHIFT OU BOTÃO DIREITO"],
+	["INTERAGIR", "E"],
+	["PAUSAR", "ESC OU P"],
+	["TELA CHEIA", "F11 OU ALT+ENTER"],
+]
 
 
 func _ready() -> void:
@@ -40,6 +73,8 @@ func _ready() -> void:
 
 func show_title() -> void:
 	state = "title"
+	page = "menu"
+	title_menu.index = 0
 	_t = 0.0
 	_clear_level()
 	get_tree().paused = false
@@ -93,16 +128,115 @@ func _process(delta: float) -> void:
 	mat.set_shader_parameter("glitch", clampf(Game.aberration / 6.0, 0.0, 1.0))
 	match state:
 		"title":
-			if _t > 0.4 and _accept():
-				start_game()
+			if _t > 0.4:
+				_title_input()
 		"play":
-			if Input.is_action_just_pressed("pause") and level and not level.hero.is_dead():
-				get_tree().paused = not get_tree().paused
-				Sfx.play("ui")
+			if get_tree().paused:
+				_pause_input()
+			elif Input.is_action_just_pressed("pause") and level and not level.hero.is_dead():
+				pause_game()
 		"result":
 			if _t > 1.2 and _accept():
 				show_title()
 	_screen.queue_redraw()
+
+
+# ------------------------------------------------------------------ menus
+
+func pause_game() -> void:
+	get_tree().paused = true
+	page = "pause"
+	pause_menu.index = 0
+	Sfx.play("ui")
+
+
+func resume_game() -> void:
+	get_tree().paused = false
+	Sfx.play("ui")
+
+
+func _open(next: String) -> void:
+	_page_back = page
+	page = next
+	if next == "options":
+		options_menu.index = 0
+	Sfx.play("ui")
+
+
+func _close_sub() -> void:
+	if page == "options":
+		Game.save_settings()
+	page = _page_back
+	Sfx.play("ui")
+
+
+func _title_input() -> void:
+	match page:
+		"menu":
+			var r := title_menu.poll(_screen)
+			match r.get("id", ""):
+				"play":
+					start_game()
+				"controls", "options":
+					_open(r["id"])
+				"quit":
+					get_tree().quit()
+		_:
+			_sub_input()
+
+
+func _pause_input() -> void:
+	match page:
+		"pause":
+			if Input.is_action_just_pressed("pause") or Input.is_action_just_pressed("back"):
+				resume_game()
+				return
+			var r := pause_menu.poll(_screen)
+			match r.get("id", ""):
+				"resume":
+					resume_game()
+				"restart":
+					get_tree().paused = false
+					start_game()
+				"controls", "options":
+					_open(r["id"])
+				"title":
+					show_title()
+		_:
+			_sub_input()
+
+
+## Páginas de opções e controles (iguais no título e na pausa).
+func _sub_input() -> void:
+	if Input.is_action_just_pressed("back") or Input.is_action_just_pressed("pause"):
+		_close_sub()
+		return
+	if page == "controls":
+		if _accept():
+			_close_sub()
+		return
+	var r := options_menu.poll(_screen)
+	if r.is_empty():
+		return
+	var dir: int = r["dir"]
+	match r["id"]:
+		"music":
+			Game.music_volume = clampi(Game.music_volume + dir, 0, 10)
+			Sfx.apply_volume()
+			Sfx.play("ui", 0.0, -6.0)
+		"sfx":
+			Game.sfx_volume = clampi(Game.sfx_volume + dir, 0, 10)
+			Sfx.play("hit", 0.0, -4.0)
+		"screen_fx":
+			Game.screen_fx = not Game.screen_fx
+			Sfx.play("ui")
+			if Game.screen_fx:
+				Game.shake(3.0, 0.2)
+		"fullscreen":
+			Game.toggle_fullscreen()
+			Sfx.play("ui")
+		"back":
+			_close_sub()
 
 
 func _txt(text: String, pos: Vector2, color: Color, s: int = 1, align: int = 1) -> void:
@@ -117,6 +251,9 @@ func _draw_screen() -> void:
 	match state:
 		"title":
 			_draw_title()
+		"play":
+			if get_tree().paused:
+				_draw_pause()
 		"result":
 			_draw_result()
 
@@ -124,6 +261,9 @@ func _draw_screen() -> void:
 func _draw_title() -> void:
 	_screen.draw_texture(_city, Vector2.ZERO)
 	_screen.draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.01, 0.06, 0.45))
+	if page != "menu":
+		_draw_sub()
+		return
 	# letreiro com tremidinha de néon
 	var flick := 1.0 if fmod(_t, 3.1) > 0.12 else 0.4
 	var y := 78.0
@@ -131,17 +271,42 @@ func _draw_title() -> void:
 	_txt("CTRL+ALT+DEL", Vector2(W / 2.0, y), Color(Pal.NEON_C, flick), 7)
 	_txt("UM TÉCNICO. UM NOTEBOOK. NENHUMA PACIÊNCIA.", Vector2(W / 2.0, y + 64), Pal.WHITE)
 	_txt("FASE 1: A IMPRESSORA POSSUÍDA", Vector2(W / 2.0, y + 80), Pal.NEON_Y, 2)
-	if int(_t * 2.0) % 2 == 0:
-		_txt("APERTE ENTER PARA ATENDER O CHAMADO", Vector2(W / 2.0, 232), Pal.NEON_G, 2)
-	var help := [
-		"A/D OU SETAS: MOVER    ESPAÇO/W: PULAR",
-		"J OU CLIQUE: NOTEBOOK (3 GOLPES SEGUIDOS)",
-		"SHIFT OU BOTÃO DIREITO: ESQUIVA    E: INTERAGIR",
-		"F11 OU ALT+ENTER: TELA CHEIA / JANELA",
-	]
-	for i in help.size():
-		_txt(help[i], Vector2(W / 2.0, 280 + i * 13), Color(0.75, 0.75, 0.9))
+	title_menu.draw(_screen, W / 2.0, 196, _t)
+	_draw_hint("SETAS: ESCOLHER    ENTER: CONFIRMAR")
 	_txt("PROTÓTIPO 0.2", Vector2(W - 44, H - 12), Color(1, 1, 1, 0.35))
+
+
+func _draw_pause() -> void:
+	_screen.draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.01, 0.06, 0.88))
+	if page == "pause":
+		_txt("PAUSADO", Vector2(W / 2.0, 70), Pal.NEON_C, 4)
+		_txt("CHAMADO #0001 EM ANDAMENTO", Vector2(W / 2.0, 108), Color(0.75, 0.75, 0.9))
+		pause_menu.draw(_screen, W / 2.0, 140, _t)
+		_draw_hint("SETAS: ESCOLHER    ENTER: CONFIRMAR    ESC: VOLTAR AO JOGO")
+	else:
+		_draw_sub()
+
+
+## Página de opções ou de controles, desenhada sobre o título ou a pausa.
+func _draw_sub() -> void:
+	_screen.draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.01, 0.06, 0.55))
+	if page == "options":
+		_txt("OPÇÕES", Vector2(W / 2.0, 62), Pal.NEON_C, 4)
+		options_menu.draw(_screen, W / 2.0, 120, _t)
+		_draw_hint("A/D: AJUSTAR    ENTER: CONFIRMAR    ESC: VOLTAR")
+		return
+	_txt("CONTROLES", Vector2(W / 2.0, 54), Pal.NEON_C, 4)
+	for i in CONTROLS.size():
+		var y := 104.0 + i * 24
+		PixelFont.draw(_screen, str(CONTROLS[i][0]), Vector2(W / 2.0 - 220, y), Color(0.75, 0.75, 0.9), 2, Color(0, 0, 0, 0.9))
+		var v := str(CONTROLS[i][1])
+		PixelFont.draw(_screen, v, Vector2(W / 2.0 + 220 - PixelFont.width(v, 2), y), Pal.WHITE, 2, Color(0, 0, 0, 0.9))
+		_screen.draw_rect(Rect2(W / 2.0 - 220, y + 18, 440, 1), Color(1, 1, 1, 0.08))
+	_draw_hint("CONTROLE: ANALÓGICO, A PULA, X BATE, B ESQUIVA, START PAUSA    ESC: VOLTAR")
+
+
+func _draw_hint(text: String) -> void:
+	_txt(text, Vector2(W / 2.0, H - 26), Color(0.7, 0.7, 0.85))
 
 
 func _draw_result() -> void:
