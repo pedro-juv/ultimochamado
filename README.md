@@ -8,8 +8,9 @@ resolve tudo **na base do notebook**.
 
 | | |
 |---|---|
-| ![Título](docs/screens/01_titulo.png) | ![Esquiva](docs/screens/07_esquiva.png) |
-| ![Chefe](docs/screens/10_chefe_luta.png) | ![Relatório](docs/screens/15_relatorio.png) |
+| ![Menu principal](docs/screens/01_titulo.png) | ![Pausa](docs/screens/17_pausa.png) |
+| ![Esquiva](docs/screens/07_esquiva.png) | ![Chefe](docs/screens/10_chefe_luta.png) |
+| ![Opções](docs/screens/16_opcoes.png) | ![Relatório](docs/screens/15_relatorio.png) |
 
 ## Fase 1: "Chamado #0001: a impressora possuída"
 
@@ -37,9 +38,11 @@ No menu principal: **Atender o chamado**, **Controles**, **Opções** e **Sair**
 
 ## O notebook (cada golpe tem animação, som, rastro e peso próprios)
 
-- **CTRL** (1º golpe): pancada lateral com o notebook fechado.
+No chão o técnico fica plantado enquanto golpeia: só o DEL dá um passinho curto para a frente.
+
+- **CTRL** (1º golpe): pancada lateral com o notebook fechado. Tem a área de acerto mais generosa, pensada para rebater papel (pega até o que já está encostando no técnico).
 - **ALT** (2º golpe): gancho para cima; a tampa abre (a tela acende) e fecha com tudo.
-- **DEL** (3º golpe): golpe de cima para baixo com as duas mãos. O notebook abre no impacto, as teclas voam e sai uma onda no chão. Dá 2 de dano.
+- **DEL** (3º golpe): golpe de cima para baixo com as duas mãos, com um avanço sutil. O notebook abre no impacto, as teclas voam e sai uma onda no chão. Dá 2 de dano.
 - **No ar**: giro de 360° com a tampa entreaberta (dá um pulinho extra uma vez por salto).
 - **Rebater**: qualquer golpe que acerte uma folha de papel a manda de volta, em ciano, para a impressora mais próxima (3 de dano).
 - Para dar um golpe direto da esquiva, aperte J durante o dash.
@@ -86,14 +89,14 @@ na pasta do projeto (troque `godot` pelo caminho do seu executável):
 godot --path .
 ```
 
-Testes automáticos (46+ verificações: arte, áudio, combo, golpe aéreo, esquiva, rebater papel, servidor, porta, morte e renascimento, chefe).
+Testes automáticos (62 verificações: arte, áudio, combo, golpe aéreo, esquiva, rebater papel, servidor, porta, morte e renascimento, chefe, menu principal, opções e pausa).
 No Windows use o executável `_console.exe` para ver a saída:
 
 ```powershell
 godot --headless --path . res://tests/test_runner.tscn
 ```
 
-Capturas de tela (abre uma janela e joga sozinho por ~30 s): `res://tools/shots.tscn`.
+Capturas de tela do README (abre uma janela e joga sozinho por ~40 s, inclusive menu, opções e pausa): `res://tools/shots.tscn`.
 Exportar a arte procedural atual para `sprites/` (sobrescreve os PNGs): `-s res://tools/export_sprites.gd`.
 
 ### Arte do protagonista e testes de animação
