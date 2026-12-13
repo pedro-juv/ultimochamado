@@ -11,11 +11,13 @@ var _post: ColorRect
 var _screen: Node2D
 var _t := 0.0
 var _city: Texture2D
-## página aberta sobre o título ou a pausa: "menu", "pause", "options" ou "controls"
+## página aberta sobre o título ou a pausa: "menu", "pause", "options", "controls" ou "scores"
 var page := "menu"
 var _page_back := "menu"
+var score_phase := 0   # fase mostrada no placar (índice em Scoreboard.PHASES)
 var title_menu := PixelMenu.new([
 	{"id": "play", "label": "ATENDER O CHAMADO"},
+	{"id": "scores", "label": "PLACAR"},
 	{"id": "controls", "label": "CONTROLES"},
 	{"id": "options", "label": "OPÇÕES"},
 	{"id": "quit", "label": "SAIR"},
@@ -160,6 +162,8 @@ func _open(next: String) -> void:
 	page = next
 	if next == "options":
 		options_menu.index = 0
+	if next == "scores":
+		score_phase = maxi(_phase_index(Game.phase_id), 0)
 	Sfx.play("ui")
 
 
@@ -177,7 +181,7 @@ func _title_input() -> void:
 			match r.get("id", ""):
 				"play":
 					start_game()
-				"controls", "options":
+				"controls", "options", "scores":
 					_open(r["id"])
 				"quit":
 					get_tree().quit()
@@ -211,9 +215,14 @@ func _sub_input() -> void:
 	if Input.is_action_just_pressed("back") or Input.is_action_just_pressed("pause"):
 		_close_sub()
 		return
-	if page == "controls":
+	if page == "controls" or page == "scores":
 		if _accept():
 			_close_sub()
+		elif page == "scores" and Scoreboard.PHASES.size() > 1:
+			var step := int(Input.is_action_just_pressed("right")) - int(Input.is_action_just_pressed("left"))
+			if step != 0:
+				score_phase = wrapi(score_phase + step, 0, Scoreboard.PHASES.size())
+				Sfx.play("ui")
 		return
 	var r := options_menu.poll(_screen)
 	if r.is_empty():
@@ -290,6 +299,9 @@ func _draw_pause() -> void:
 ## Página de opções ou de controles, desenhada sobre o título ou a pausa.
 func _draw_sub() -> void:
 	_screen.draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.01, 0.06, 0.55))
+	if page == "scores":
+		_draw_scores()
+		return
 	if page == "options":
 		_txt("OPÇÕES", Vector2(W / 2.0, 62), Pal.NEON_C, 4)
 		options_menu.draw(_screen, W / 2.0, 120, _t)
@@ -303,6 +315,60 @@ func _draw_sub() -> void:
 		PixelFont.draw(_screen, v, Vector2(W / 2.0 + 220 - PixelFont.width(v, 2), y), Pal.WHITE, 2, Color(0, 0, 0, 0.9))
 		_screen.draw_rect(Rect2(W / 2.0 - 220, y + 18, 440, 1), Color(1, 1, 1, 0.08))
 	_draw_hint("CONTROLE: ANALÓGICO, A PULA, X BATE, B ESQUIVA, START PAUSA    ESC: VOLTAR")
+
+
+## Placar da fase escolhida: os 10 melhores por nota e tempo.
+func _draw_scores() -> void:
+	var ph: Dictionary = Scoreboard.PHASES[score_phase]
+	_txt("PLACAR", Vector2(W / 2.0, 34), Pal.NEON_C, 4)
+	var head := "%s: %s" % [ph["title"], ph["name"]]
+	_txt(head, Vector2(W / 2.0, 76), Pal.NEON_Y, 2)
+	var many := Scoreboard.PHASES.size() > 1
+	if many:
+		var hw := PixelFont.width(head, 2) / 2.0 + 20
+		_txt("<", Vector2(W / 2.0 - hw, 76), Pal.NEON_C, 2)
+		_txt(">", Vector2(W / 2.0 + hw, 76), Pal.NEON_C, 2)
+	var list := Scoreboard.entries(str(ph["id"]))
+	var cols := [[-250, "#"], [-214, "NOTA"], [-160, "TEMPO"], [-96, "COMBO"], [-34, "PAPÉIS"], [36, "TELAS AZUIS"], [144, "DATA"]]
+	var x0 := W / 2.0
+	var top := 108.0
+	for c: Array in cols:
+		PixelFont.draw(_screen, str(c[1]), Vector2(x0 + c[0], top), Color(0.6, 0.6, 0.78), 1, Color(0, 0, 0, 0.9))
+	_screen.draw_rect(Rect2(x0 - 254, top + 11, 508, 1), Color(Pal.NEON_C, 0.4))
+	if list.is_empty():
+		_txt("NENHUM CHAMADO RESOLVIDO AINDA.", Vector2(W / 2.0, top + 60), Pal.WHITE, 2)
+		_txt("TERMINE A FASE PARA ENTRAR NO PLACAR.", Vector2(W / 2.0, top + 84), Color(0.7, 0.7, 0.85))
+	var mine := Game.last_place - 1 if str(ph["id"]) == Game.phase_id else -1
+	for i in list.size():
+		var e: Dictionary = list[i]
+		var y := top + 18 + i * 17
+		if i == mine:
+			_screen.draw_rect(Rect2(x0 - 256, y - 4, 512, 16), Color(Pal.NEON_Y, 0.14 + 0.06 * sin(_t * 6.0)))
+		var rk := str(e.get("rank", "C"))
+		var rc: Color = {"S": Pal.NEON_Y, "A": Pal.NEON_G, "B": Pal.NEON_C, "C": Pal.NEON_O}.get(rk, Pal.WHITE)
+		var col := Pal.WHITE if i < 3 else Color(0.8, 0.8, 0.92)
+		var date := str(e.get("date", "")).split("-")
+		var vals := [
+			str(i + 1),
+			"",
+			Scoreboard.format_time(float(e.get("time", 0.0))),
+			"%dX" % int(e.get("max_combo", 0)),
+			str(int(e.get("deflects", 0))),
+			str(int(e.get("deaths", 0))),
+			"%s/%s/%s" % [date[2], date[1], date[0]] if date.size() == 3 else "",
+		]
+		for k in cols.size():
+			PixelFont.draw(_screen, str(vals[k]), Vector2(x0 + cols[k][0], y), col, 1, Color(0, 0, 0, 0.9))
+		PixelFont.draw(_screen, rk, Vector2(x0 - 208, y - 4), rc, 2, Color(0, 0, 0, 0.9))
+		_screen.draw_rect(Rect2(x0 - 254, y + 12, 508, 1), Color(1, 1, 1, 0.06))
+	_draw_hint(("A/D: TROCAR DE FASE    " if many else "") + "ORDEM: NOTA E DEPOIS TEMPO    ESC: VOLTAR")
+
+
+func _phase_index(id: String) -> int:
+	for i in Scoreboard.PHASES.size():
+		if Scoreboard.PHASES[i]["id"] == id:
+			return i
+	return -1
 
 
 func _draw_hint(text: String) -> void:
@@ -339,6 +405,10 @@ func _draw_result() -> void:
 		var col: Color = {"S": Pal.NEON_Y, "A": Pal.NEON_G, "B": Pal.NEON_C, "C": Pal.NEON_O}[rk]
 		_txt("AVALIAÇÃO DO USUÁRIO", Vector2(W / 2.0, 234), Color(0.8, 0.8, 0.95))
 		_txt(rk, Vector2(W / 2.0, 250), col, 6)
+	if _t > 1.8 and Game.last_place > 0:
+		var a2 := 1.0 if int(_t * 3.0) % 3 != 0 else 0.55
+		var msg := "NOVO RECORDE! #1 NO PLACAR" if Game.last_place == 1 else "ENTROU NO PLACAR: #%d" % Game.last_place
+		_txt(msg, Vector2(W / 2.0, 306), Color(Pal.NEON_Y, a2), 2)
 	if _t > 1.8 and int(_t * 2.0) % 2 == 0:
 		_txt("ENTER: VOLTAR AO MENU", Vector2(W / 2.0, 334), Pal.NEON_G)
 

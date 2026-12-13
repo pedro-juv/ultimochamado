@@ -11,6 +11,7 @@ resolve tudo **na base do notebook**.
 | ![Menu principal](docs/screens/01_titulo.png) | ![Pausa](docs/screens/17_pausa.png) |
 | ![Esquiva](docs/screens/07_esquiva.png) | ![Chefe](docs/screens/10_chefe_luta.png) |
 | ![Opções](docs/screens/16_opcoes.png) | ![Relatório](docs/screens/15_relatorio.png) |
+| ![Placar](docs/screens/18_placar.png) | |
 
 ## Fase 1: "Chamado #0001: a impressora possuída"
 
@@ -18,6 +19,7 @@ resolve tudo **na base do notebook**.
 2. Sala do servidor: **segure E** no rack vermelho para reiniciar o servidor de impressão.
 3. A porta da **sala de impressão** abre e a arena tranca: chefe **MULTIFUNCIONAL MX-9000**.
 4. No fim aparece o relatório do chamado, com tempo, maior combo, papéis rebatidos, telas azuis e nota (S/A/B/C).
+   Se o resultado ficar entre os 10 melhores, ele entra no **placar** da fase.
 
 As máquinas de café são checkpoints e recarregam a bateria. Se a bateria zerar, aparece a tela azul e você volta ao último café.
 
@@ -34,7 +36,9 @@ As máquinas de café são checkpoints e recarregam a bateria. Se a bateria zera
 | Pausa (menu) | Esc ou P | Start |
 | Menus: escolher / confirmar / voltar | setas ou W/S, Enter, Esc (o mouse também funciona) | D-pad, A, B |
 
-No menu principal: **Atender o chamado**, **Controles**, **Opções** e **Sair**. Na pausa: **Continuar**, **Reiniciar chamado**, **Controles**, **Opções** e **Menu principal**. Em Opções dá para ajustar o volume da música e dos efeitos, desligar o tremor e o flash de tela e alternar a tela cheia; as escolhas ficam salvas em `user://opcoes.cfg`.
+No menu principal: **Atender o chamado**, **Placar**, **Controles**, **Opções** e **Sair**. Na pausa: **Continuar**, **Reiniciar chamado**, **Controles**, **Opções** e **Menu principal**. Em Opções dá para ajustar o volume da música e dos efeitos, desligar o tremor e o flash de tela e alternar a tela cheia; as escolhas ficam salvas em `user://opcoes.cfg`.
+
+O **Placar** mostra os 10 melhores resultados de cada fase, ordenados pela nota (S > A > B > C) e, no empate, pelo menor tempo, com combo, papéis rebatidos, telas azuis e data. A partida que acabou de entrar aparece destacada. Fica salvo em `user://placar.json`; para uma fase nova, basta acrescentá-la em `Scoreboard.PHASES` (aí A/D troca de fase no placar).
 
 ## O notebook (cada golpe tem animação, som, rastro e peso próprios)
 
@@ -66,7 +70,7 @@ A referência de clima é a de jogos de ação neon noturnos; a arte e o design 
 ```
 project.godot            configuração (640x360, pixel perfeito, autoloads Game e Sfx)
 scenes/main.tscn         cena principal (menu principal > fase com menu de pausa > relatório)
-scripts/core/            Game (estado, missão, impacto, controles), Sfx + Synth (áudio), fonte, paleta, canvas de pixel, SpriteLib (lê os PNGs)
+scripts/core/            Game (estado, missão, impacto, controles, opções), Scoreboard (placar por fase), Sfx + Synth (áudio), fonte, paleta, canvas de pixel, SpriteLib (lê os PNGs)
 scripts/gfx/             protagonista (lê sprites/protagonista) e arte procedural de fallback: impressoras/chefe, cenário
 sprites/                 arte em PNG por personagem/peça (LEIA-ME.md explica como adicionar)
 scripts/actors/          Hero, PrinterEnemy, PaperShot, PrinterBoss, InkDrop
@@ -89,14 +93,14 @@ na pasta do projeto (troque `godot` pelo caminho do seu executável):
 godot --path .
 ```
 
-Testes automáticos (62 verificações: arte, áudio, combo, golpe aéreo, esquiva, rebater papel, servidor, porta, morte e renascimento, chefe, menu principal, opções e pausa).
+Testes automáticos (71 verificações: arte, áudio, combo, golpe aéreo, esquiva, rebater papel, servidor, porta, morte e renascimento, chefe, placar, menu principal, opções e pausa). Os testes usam arquivos próprios e não mexem no seu placar nem nas suas opções.
 No Windows use o executável `_console.exe` para ver a saída:
 
 ```powershell
 godot --headless --path . res://tests/test_runner.tscn
 ```
 
-Capturas de tela do README (abre uma janela e joga sozinho por ~40 s, inclusive menu, opções e pausa): `res://tools/shots.tscn`.
+Capturas de tela do README (abre uma janela e joga sozinho por ~40 s, inclusive menu, opções, pausa e placar): `res://tools/shots.tscn`.
 Exportar a arte procedural atual para `sprites/` (sobrescreve os PNGs): `-s res://tools/export_sprites.gd`.
 
 ### Arte do protagonista e testes de animação
