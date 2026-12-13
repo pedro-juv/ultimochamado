@@ -27,7 +27,7 @@ enum S { NORMAL, ATTACK, DASH, HURT, DEAD }
 const ATTACKS := {
 	"atk1": {"dur": 0.27, "on": 0.07, "off": 0.17, "box": Rect2(-4, -56, 60, 54), "dmg": 1, "kb": Vector2(225, -60), "stop": 0.05, "shake": 2.0, "frames": 5, "sfx": "swing1", "word": "CTRL", "color": Color("2de2e6")},
 	"atk2": {"dur": 0.31, "on": 0.09, "off": 0.21, "box": Rect2(0, -62, 38, 60), "dmg": 1, "kb": Vector2(135, -315), "stop": 0.06, "shake": 2.5, "frames": 5, "sfx": "swing2", "word": "ALT", "color": Color("ff3caa")},
-	"atk3": {"dur": 0.44, "on": 0.27, "off": 0.38, "box": Rect2(4, -62, 50, 62), "dmg": 2, "kb": Vector2(420, -195), "stop": 0.11, "shake": 5.0, "frames": 5, "sfx": "swing3", "word": "DEL", "color": Color("ffd23f")},
+	"atk3": {"dur": 0.44, "on": 0.27, "off": 0.38, "box": Rect2(4, -62, 50, 62), "dmg": 2, "kb": Vector2(420, -195), "lunge": 70.0, "stop": 0.11, "shake": 5.0, "frames": 5, "sfx": "swing3", "word": "DEL", "color": Color("ffd23f")},
 	"air": {"dur": 0.3, "on": 0.03, "off": 0.24, "box": Rect2(-30, -54, 74, 54), "dmg": 1, "kb": Vector2(210, -120), "stop": 0.05, "shake": 2.0, "frames": 4, "sfx": "swing_air", "word": "", "color": Color("b388ff")},
 }
 const NEXT := {"atk1": "atk2", "atk2": "atk3"}
@@ -239,8 +239,9 @@ func _attack_process(delta: float) -> void:
 			_end_attack()
 			return
 	else:
-		# no chão o herói fica parado enquanto golpeia
-		velocity.x = 0.0
+		# no chão o herói fica parado enquanto golpeia; só o DEL tem um avanço sutil (~13 px)
+		var lunge: float = a.get("lunge", 0.0)
+		velocity.x = facing * lunge * (1.0 - atk_t / off) if atk_t < off else 0.0
 		_gravity(delta)
 	if atk_t >= on and not _slash_done:
 		_slash_done = true
