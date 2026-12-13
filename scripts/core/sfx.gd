@@ -28,19 +28,25 @@ func _ready() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.volume_db = -8.0
 	add_child(_music)
+	apply_volume()
 	_build_sounds()
 
 
 func play(id: String, pitch_var: float = 0.06, volume_db: float = 0.0) -> void:
 	var stream: AudioStream = sounds.get(id)
-	if stream == null:
+	if stream == null or Game.sfx_volume <= 0:
 		return
 	var p := _players[_next]
 	_next = (_next + 1) % _players.size()
 	p.stream = stream
-	p.volume_db = -3.0 + volume_db
+	p.volume_db = -3.0 + volume_db + linear_to_db(Game.sfx_volume / 10.0)
 	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
 	p.play()
+
+
+## Aplica o volume da música escolhido no menu (os efeitos leem o volume a cada som).
+func apply_volume() -> void:
+	_music.volume_db = -8.0 + linear_to_db(Game.music_volume / 10.0) if Game.music_volume > 0 else -80.0
 
 
 func music(id: String) -> void:

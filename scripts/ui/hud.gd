@@ -1,7 +1,7 @@
 class_name Hud
 extends CanvasLayer
 ## HUD em pixel art: bateria (vida), combo, painel do chamado, avisos, faixa de título,
-## barra do chefe, tela azul (morte) e pausa.
+## barra do chefe e tela azul (morte). O menu de pausa fica no main.gd.
 
 const W := 640
 const H := 360
@@ -96,13 +96,11 @@ func _draw_hud() -> void:
 	_draw_combo()
 	_draw_ticket()
 	_draw_boss()
+	if get_tree().paused:
+		return   # avisos e letreiros ficam escondidos atrás do menu de pausa
 	_draw_prompt()
 	_draw_toasts()
 	_draw_banner()
-	if get_tree().paused:
-		_c.draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 0.6))
-		_txt("PAUSADO", Vector2(W / 2.0, 146), Pal.NEON_C, 4, 1)
-		_txt("ESC: VOLTAR AO JOGO", Vector2(W / 2.0, 190), Pal.WHITE, 1, 1)
 
 
 func _draw_battery() -> void:

@@ -23,6 +23,11 @@ var aberration := 0.0
 var flash := 0.0
 var flash_color := Color.WHITE
 var fx_enabled := true
+var settings_path := "user://opcoes.cfg"   # os testes trocam por um arquivo próprio
+# opções do menu (salvas em settings_path)
+var music_volume := 8     # 0 a 10
+var sfx_volume := 8       # 0 a 10
+var screen_fx := true     # tremor, flash e aberração de tela
 var running := false
 var stats: Dictionary = {}
 var mission: Dictionary = {}
@@ -32,6 +37,7 @@ var _stop_until := 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
+	load_settings()
 	reset_run()
 	get_window().size_changed.connect(_fit_screen)
 	_fit_screen()
@@ -68,15 +74,21 @@ func hitstop(seconds: float) -> void:
 
 
 func shake(amount: float, duration: float = 0.15) -> void:
+	if not screen_fx:
+		return
 	shake_amount = maxf(shake_amount, amount)
 	shake_time = maxf(shake_time, duration)
 
 
 func pulse(amount: float) -> void:
+	if not screen_fx:
+		return
 	aberration = maxf(aberration, amount)
 
 
 func flash_screen(color: Color, amount: float) -> void:
+	if not screen_fx:
+		return
 	flash_color = color
 	flash = maxf(flash, amount)
 
@@ -162,6 +174,9 @@ func _setup_input() -> void:
 	_bind("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START], [])
 	_bind("accept", [KEY_ENTER, KEY_KP_ENTER, KEY_J], [JOY_BUTTON_A], [])
 	_bind("fullscreen", [KEY_F11], [], [])
+	_bind("menu_up", [KEY_UP, KEY_W], [JOY_BUTTON_DPAD_UP], [[JOY_AXIS_LEFT_Y, -1.0]])
+	_bind("menu_down", [KEY_DOWN, KEY_S], [JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0]])
+	_bind("back", [KEY_ESCAPE, KEY_BACKSPACE], [JOY_BUTTON_B], [])
 	var alt_enter := InputEventKey.new()
 	alt_enter.physical_keycode = KEY_ENTER
 	alt_enter.alt_pressed = true
@@ -191,12 +206,34 @@ func _bind(action: String, keys: Array, buttons: Array, axes: Array, mouse: Arra
 		InputMap.action_add_event(action, e)
 
 
+# ------------------------------------------------------------------ opções
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(settings_path) != OK:
+		return
+	music_volume = clampi(int(cfg.get_value("audio", "musica", music_volume)), 0, 10)
+	sfx_volume = clampi(int(cfg.get_value("audio", "efeitos", sfx_volume)), 0, 10)
+	screen_fx = bool(cfg.get_value("tela", "efeitos", screen_fx))
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("audio", "musica", music_volume)
+	cfg.set_value("audio", "efeitos", sfx_volume)
+	cfg.set_value("tela", "efeitos", screen_fx)
+	cfg.save(settings_path)
+
+
+func is_fullscreen() -> bool:
+	var m := get_window().mode
+	return m == Window.MODE_FULLSCREEN or m == Window.MODE_EXCLUSIVE_FULLSCREEN
+
+
 # ------------------------------------------------------------------ tela
 
 func toggle_fullscreen() -> void:
-	var w := get_window()
-	var full := w.mode == Window.MODE_FULLSCREEN or w.mode == Window.MODE_EXCLUSIVE_FULLSCREEN
-	w.mode = Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
+	get_window().mode = Window.MODE_WINDOWED if is_fullscreen() else Window.MODE_FULLSCREEN
 
 
 ## Escala inteira (pixel perfeito) quando ela ocupa quase toda a janela, como na tela cheia
