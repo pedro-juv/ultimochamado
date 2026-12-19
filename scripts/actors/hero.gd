@@ -4,6 +4,7 @@ extends CharacterBody2D
 ## Combo no chão: CTRL (pancada lateral) > ALT (gancho que abre e fecha a tampa) > DEL (golpe
 ## com as duas mãos de cima para baixo). No ar: giro de 360 graus. Esquiva com invencibilidade.
 ## Acertar uma folha de papel com o golpe rebate a folha de volta.
+## Segurando baixo no chão, sem direção, ele para e agacha (só visual: a hitbox não muda).
 
 const RUN := 202.0
 const ACCEL := 1650.0
@@ -39,6 +40,7 @@ var input_enabled := true
 var attack := ""
 var atk_t := 0.0
 var combo := 0
+var crouching := false
 var anims_seen: Dictionary = {}   # usado pelos testes
 
 var _queued := false
@@ -105,6 +107,7 @@ func _held(action: String) -> bool:
 
 func _physics_process(delta: float) -> void:
 	_tick(delta)
+	crouching = false
 	match state:
 		S.DEAD:
 			_gravity(delta)
@@ -132,18 +135,25 @@ func _gravity(delta: float, mult: float = 1.0) -> void:
 func _normal_process(delta: float) -> void:
 	var on_floor := is_on_floor()
 	var ax := _axis()
-	if absf(ax) > 0.2:
-		facing = 1 if ax > 0.0 else -1
-	var acc := ACCEL if on_floor else AIR_ACCEL
-	if absf(ax) < 0.2 and on_floor:
-		acc = FRICTION
-	velocity.x = move_toward(velocity.x, ax * RUN, acc * delta)
+	crouching = on_floor and _held("down") and absf(ax) < 0.2
+	if crouching:
+		velocity.x = move_toward(velocity.x, 0.0, FRICTION * delta)
+	else:
+		if absf(ax) > 0.2:
+			facing = 1 if ax > 0.0 else -1
+		var acc := ACCEL if on_floor else AIR_ACCEL
+		if absf(ax) < 0.2 and on_floor:
+			acc = FRICTION
+		velocity.x = move_toward(velocity.x, ax * RUN, acc * delta)
 	_gravity(delta)
 	_jump_logic(on_floor, delta)
 	if _pressed("attack"):
 		start_attack("atk1" if on_floor else "air")
 	elif _pressed("dash"):
 		start_dash()
+	# pulo, golpe ou esquiva cancelam o agachar no mesmo quadro
+	if state != S.NORMAL or velocity.y < 0.0:
+		crouching = false
 
 
 func _jump_logic(on_floor: bool, delta: float) -> void:
@@ -457,6 +467,8 @@ func _animate() -> void:
 		_:
 			if not is_on_floor():
 				anim = "jump" if velocity.y < -30.0 else "fall"
+			elif crouching:
+				anim = "crouch"
 			elif absf(velocity.x) > 22.0:
 				anim = "run"
 	if manual >= 0:

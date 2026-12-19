@@ -29,9 +29,10 @@ DST = ROOT / "sprites" / "protagonista"
 # Folha v4 (protagonista_v4). Quadros com recorte errado na folha (dois bonecos no mesmo quadro)
 # ficam de fora: aereo_dash 6, tomando_dano 6 e 7, agachado_chute 1.
 # Nos golpes o jogo distribui os quadros pela duração do golpe; o fps só vale para o resto.
-# A idle não vem da folha: veio pronta de tools/testar_animacoes.py (pack "new_idle") e fica em
-# PRONTAS, que o script preserva (pasta e entrada no info.json) ao regerar o resto.
-PRONTAS = ["idle"]
+# A idle e a crouch não vêm da folha: a idle veio pronta de tools/testar_animacoes.py (pack "new_idle")
+# e a crouch veio pronta da pasta TESTE/crouch. As duas ficam em PRONTAS, que o script preserva
+# (pasta e entrada no info.json) ao regerar o resto.
+PRONTAS = ["idle", "crouch"]
 
 MAP = {
     "run": ("correndo", [1, 2, 3, 4, 5, 6, 7], 14, True),

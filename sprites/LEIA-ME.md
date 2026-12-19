@@ -8,7 +8,7 @@ trocando peça por peça.
 
 | Pasta | O que é | Formato |
 |---|---|---|
-| `protagonista/<anim>/` | O técnico (idle, run, jump, fall, dash, hurt, hurt_air, dead, atk1, atk2, atk3, air) + `info.json` (âncora, fps) | `0.png`, `1.png`, ... |
+| `protagonista/<anim>/` | O técnico (idle, run, jump, fall, dash, hurt, hurt_air, dead, atk1, atk2, atk3, air, crouch) + `info.json` (âncora, fps) | `0.png`, `1.png`, ... |
 | `printer/<anim>/` | Impressora comum (idle, walk, shoot, hurt) | `0.png`, `1.png`, ... |
 | `boss/<anim>/` | Chefe MX-9000 (idle, attack, charge, stun) | `0.png`, `1.png`, ... |
 | `paper/paper.png` | Folha de papel atirada pela impressora | arquivo único |
@@ -71,9 +71,10 @@ python tools/montar_heroi_jogo.py "$HOME\Desktop\Previas inspiracao\folhas_e_rec
 `--altura` é a altura do personagem em pé no jogo, em pixels. O script regrava `protagonista/` e o `info.json`.
 
 O jogo lê só os PNGs e o `info.json` desta pasta; o script acima é uma ferramenta para quando a folha
-mudar, não precisa rodar para jogar. A exceção é a `idle`: ela veio pronta do teste de animações
-(pack `new_idle`, 7 quadros com os tempos do GIF em `duracoes_ms`). O script mantém as animações da lista
-`PRONTAS` como estão ao regravar o resto.
+mudar, não precisa rodar para jogar. As exceções são a `idle` e a `crouch`: a `idle` veio pronta do teste de
+animações (pack `new_idle`, 7 quadros com os tempos do GIF em `duracoes_ms`) e a `crouch` também veio pronta
+(6 quadros: 0-2 tocam uma vez e 3-5 repetem a 240 ms cada; é tocada quando o herói segura baixo no chão).
+O script mantém as animações da lista `PRONTAS` (`idle` e `crouch`) como estão ao regravar o resto.
 
 No `info.json`, uma animação com `"loop_desde": N` (e opcionalmente `"fps_loop"`) toca os quadros `0..N-1` uma vez
 e depois repete só os quadros de `N` em diante (ex.: a idle levanta a mão e fica alternando com a mão na cintura).

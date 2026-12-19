@@ -77,6 +77,20 @@
       "fps": 1,
       "repete": false,
       "quadros": 3
+    },
+    "crouch": {
+      "fps": 10,
+      "repete": true,
+      "quadros": 6,
+      "loop_desde": 3,
+      "duracoes_ms": [
+        100,
+        80,
+        80,
+        240,
+        240,
+        240
+      ]
     }
   }
 }
